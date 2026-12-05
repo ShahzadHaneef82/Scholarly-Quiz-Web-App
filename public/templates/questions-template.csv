@@ -1,0 +1,8 @@
+class,section,subject,chapter,topic,type,question,option_a,option_b,option_c,option_d,correct_option,model_answer,explanation,marks,difficulty,lock_difficulty,question_urdu,option_a_urdu,option_b_urdu,option_c_urdu,option_d_urdu,model_answer_urdu,explanation_urdu
+Class 9,A,Mathematics,Algebra,Linear Equations,mcq,"Solve for x: x + 5 = 12.",5,6,7,8,C,,Subtract 5 from both sides of the equation.,1,easy,no,"x + 5 = 12 کو حل کریں۔",5,6,7,8,,پانچ دونوں طرف سے نکالیں۔
+Class 9,A,Mathematics,Algebra,Linear Equations,mcq,"Solve 3x - 7 = 14.",5,7,8,21,B,,"Add 7 to both sides, then divide by 3.",1,moderate,no,,,,,,,
+Class 9,A,Mathematics,Algebra,Linear Equations,short,"Explain why x = 7 is the solution to x + 5 = 12.",,,,,,x = 7 because 7 + 5 = 12.,,2,moderate,no,,,,,,,
+Class 9,A,Mathematics,Algebra,Polynomials,long,"Describe how to factorise x^2 - 5x + 6.",,,,,,"Find two numbers that multiply to 6 and add to -5: -2 and -3, so (x - 2)(x - 3).",,4,difficult,no,,,,,,,
+Class 9,A,Mathematics,Geometry,Triangles,mcq,"The interior angles of a triangle add up to:",90 degrees,180 degrees,270 degrees,360 degrees,B,,The three interior angles of any triangle sum to 180 degrees.,1,easy,no,,,,,,,
+Class 9,A,Science,Physics Fundamentals,Motion,short,"Define speed and give its SI unit.",,,,,,Speed is distance travelled per unit time; its SI unit is metres per second (m/s).,,2,easy,no,,,,,,,
+Class 9,A,Mathematics,Algebra,Linear Equations,mcq,"Solve for \(x\): \(2x + 3 = 11\).",\(x=2\),\(x=3\),\(x=4\),\(x=5\),C,,"Subtract 3 from both sides, then divide by 2.",1,easy,no,,,,,,,

@@ -1,8 +1,8 @@
 # Scholarly — Student Testing System
 
-A local, full-stack testing platform for schools. Teachers build tests from a curriculum-aligned question bank, students take them with a timer and autosave, and written answers are graded manually before results are released.
+A full-stack testing platform for schools. Teachers build tests from a curriculum-aligned question bank, students take them with a timer and autosave, and written answers are graded manually before results are released.
 
-Built with Next.js App Router, TypeScript, Tailwind CSS, Prisma, and SQLite. Everything runs on one machine — no external services or cloud database required.
+Built with Next.js App Router, TypeScript, Tailwind CSS, Prisma, and PostgreSQL. The production deployment uses Supabase for the database and Vercel for hosting.
 
 ## Features
 
@@ -58,8 +58,8 @@ MCQ signal is `1` for correct and `0` for incorrect. Written answers contribute 
 
 - **Framework:** Next.js 16 (App Router, Server Actions)
 - **Language:** TypeScript
-- **Styling:** Tailwind CSS 4
-- **Database:** SQLite via Prisma 6
+- **Styling:** Tailwind CSS 3.4
+- **Database:** PostgreSQL (Supabase) via Prisma 6
 - **Auth:** Custom cookie sessions with bcrypt password hashing
 - **Validation:** Zod
 - **Maths rendering:** KaTeX
@@ -78,17 +78,25 @@ MCQ signal is `1` for correct and `0` for incorrect. Written answers contribute 
 npm install
 ```
 
-Create `.env` in the project root:
+Create `.env` in the project root. Use the **pooled** Supabase connection string at runtime and the **direct** connection string for Prisma CLI commands:
 
 ```env
-DATABASE_URL="file:./dev.db"
+# Pooled connection (app runtime, Vercel)
+DATABASE_URL="postgresql://postgres.<project-ref>:<password>@aws-1-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=5&sslmode=require"
+
+# Direct connection (Prisma CLI: db push, migrate)
+DIRECT_URL="postgresql://postgres:<password>@db.<project-ref>.supabase.co:5432/postgres?sslmode=require"
 ```
 
-Initialise the database and load the demo data:
+Quote both values. The `&` characters in the pooled URL are part of the connection options.
+
+Apply the Prisma schema to the database:
 
 ```bash
-npm run db:reset
+npm run db:push
 ```
+
+`db:push` creates or updates tables without deleting existing application rows. It uses `DIRECT_URL`, so it works with Supabase even when the pooled connection is restricted to the app runtime.
 
 Start the development server:
 
@@ -99,6 +107,8 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000).
 
 ### Demo accounts
+
+The seed script creates these accounts. They only exist after `npm run db:seed` is run against an empty database:
 
 | Role | Email | Password |
 | --- | --- | --- |
@@ -111,6 +121,8 @@ Open [http://localhost:3000](http://localhost:3000).
 | Student | `usman@example.com` | `Student@123` |
 
 The seed creates two classes, six students, a full curriculum, 51 questions, five tests (four published, one draft), and two sample attempts — one graded and one awaiting grading.
+
+The real school database used in production was migrated from the earlier local SQLite file. It keeps its existing admin, student, question, test, attempt, and assignment records. Do **not** run `db:seed` or `db:reset` against that database.
 
 ## Scripts
 
@@ -126,7 +138,37 @@ The seed creates two classes, six students, a full curriculum, 51 questions, fiv
 | `npm run db:seed` | Load demo data |
 | `npm run db:reset` | Reset the database and reload demo data |
 
-`db:reset` is destructive. Use it whenever you want a clean demo state.
+`db:seed` and `db:reset` are destructive. `db:seed` deletes existing application data before inserting demo data; `db:reset` also drops and recreates the schema. Never run either against the production database. Use `db:push` for schema changes.
+
+## Deploying to Vercel with Supabase
+
+1. Create a Supabase project and copy both connection strings from **Project Settings → Database → Connection string**:
+   - **Transaction pooler** (port `6543`) for the app runtime. Append `?pgbouncer=true&connection_limit=5&sslmode=require`.
+   - **Direct connection** (port `5432`) for Prisma CLI commands. Append `?sslmode=require`.
+2. In the Vercel project, open **Settings → Environment Variables** and add both variables for **Production** and **Preview**:
+   - `DATABASE_URL` — the pooled URL.
+   - `DIRECT_URL` — the direct URL.
+
+   Paste the raw URLs **without surrounding quotes** in the Vercel UI. Quotes are only needed in a local `.env` file. Both variables are required: `prisma generate` validates the schema during the Vercel build and fails with `P1012` if `DIRECT_URL` is missing.
+3. Apply the schema from a machine that can reach Supabase:
+
+   ```bash
+   npm run db:push
+   ```
+
+   `prisma generate` also runs automatically through `postinstall` during the Vercel build.
+4. Redeploy the project. The Vercel build command is `npm run build`; the framework preset is Next.js.
+5. After deployment, verify:
+   - `/login` accepts the existing admin account.
+   - `/admin` shows the migrated classes, questions, tests, attempts, and grading queue.
+   - `/admin/tests/new` generates a test with the requested MCQ, short, and long counts.
+   - A student can start and submit an attempt.
+
+The pooled URL is only for the running app. Prisma CLI commands such as `db:push` use `DIRECT_URL`. If a deployment reports `P1001` it cannot reach the database; check the Supabase project is awake and the Vercel environment variables match the project. If it reports `P2024`, the pooler is exhausted; keep `connection_limit` at `5` or lower.
+
+### Moving existing data
+
+The current production database was migrated from `prisma/dev.db`, which remains in the local working copy as a backup (it is ignored by Git). When moving data from another machine, keep a copy of the SQLite file before switching `DATABASE_URL`, import the rows into Postgres in foreign-key order, and compare row counts before pointing the app at the new database.
 
 ## How it works
 
@@ -139,7 +181,7 @@ Every question belongs to a topic. The topic belongs to a chapter, the chapter t
 1. Choose the class, then optionally narrow to a subject and pick any combination of chapters and topics for the question scope.
 2. Set the title, instructions, duration, optional window, shuffle, and answer-review settings.
 3. Build the question set:
-   - **Auto mix** requests a number of easy, moderate, and difficult questions. The selector reports shortages instead of silently under-filling the test.
+   - **Auto mix** requests exact counts of MCQs, short answers, and long answers, plus a difficulty balance. The difficulty counts scale to the type total and are rebalanced within each type. The selector reports shortages or adjustments instead of silently under-filling the test.
    - **Manual** lets the teacher search and filter the bank, then add or remove individual questions.
 4. Choose whole-class or selected-student assignment.
 5. Save as a draft or publish immediately.
@@ -298,12 +340,12 @@ public/
 npm run test
 ```
 
-The suite covers the difficulty engine (priors, smoothing, thresholds, locking, signal calculation), auto-selection (difficulty counts, scope filtering, shortages, randomness boundaries), sheet parsing (CSV/TSV, quoted cells, header aliases, option matching, and template alignment), and maths parsing (inline/display delimiters, mixed prose, unmatched delimiters, and currency-safe dollar handling).
+The suite covers the difficulty engine (priors, smoothing, thresholds, locking, signal calculation), auto-selection (exact type counts, difficulty scaling and rebalancing, scope filtering, shortages, randomness boundaries), sheet parsing (CSV/TSV, quoted cells, header aliases, option matching, and template alignment), and maths parsing (inline/display delimiters, mixed prose, unmatched delimiters, and currency-safe dollar handling).
 
 ## Notes and limitations
 
-- This is a single-machine application. SQLite and the local file database are not intended for multi-instance deployment.
+- Production requires PostgreSQL. The Prisma schema uses the PostgreSQL provider; SQLite is only useful for a separate local experiment and is not supported on Vercel.
 - There is no email delivery, password-reset email, proctoring, or file attachment storage. CSV import files are read in the browser and only the parsed rows are sent to the server.
 - Tests auto-submit when the timer expires; the attempt page polls the server for remaining time and submits on expiry.
-- Session cookies are marked `secure` in production, so use HTTPS when deploying a production build.
+- Session cookies are marked `secure` when the request is served over HTTPS; plain HTTP is still accepted for local network testing. Use HTTPS for any public deployment.
 - `npm audit` currently reports advisories in the development dependency tree. Review them before exposing the app publicly.

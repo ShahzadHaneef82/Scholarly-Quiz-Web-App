@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   FileQuestion,
   GraduationCap,
+  KeyRound,
   LayoutDashboard,
   LibraryBig,
   LogOut,
@@ -32,6 +33,7 @@ const ADMIN_NAV: NavEntry[] = [
   { href: "/admin/tests", label: "Tests", icon: ClipboardCheck },
   { href: "/admin/grading", label: "Grading", icon: BookOpen },
   { href: "/admin/students", label: "Students", icon: Users },
+  { href: "/admin/account", label: "Reset password", icon: KeyRound },
 ];
 
 const STUDENT_NAV: NavEntry[] = [

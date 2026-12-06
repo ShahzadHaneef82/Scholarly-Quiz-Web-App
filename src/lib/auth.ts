@@ -72,6 +72,20 @@ export async function destroySession() {
   cookieStore.delete(SESSION_COOKIE);
 }
 
+export async function revokeOtherSessions(userId: string) {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+
+  if (!token) {
+    await db.session.deleteMany({ where: { userId } });
+    return;
+  }
+
+  await db.session.deleteMany({
+    where: { userId, tokenHash: { not: hashToken(token) } },
+  });
+}
+
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;

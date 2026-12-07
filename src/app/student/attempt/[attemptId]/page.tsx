@@ -3,6 +3,7 @@ import { requireStudent } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { attemptDeadline, remainingSeconds } from "@/lib/attempts";
 import { parseOptions } from "@/lib/format";
+import { bilingualHtml } from "@/lib/bilingual-html";
 import { TestRunner, type RunnerQuestion } from "@/components/test-runner";
 
 export const metadata = { title: "Taking test" };
@@ -59,14 +60,16 @@ export default async function AttemptPage({
       const item = testQuestionById.get(questionId);
       if (!item) return null;
       const question = item.question;
+      const options = parseOptions(question.options);
+      const optionsUrdu = parseOptions(question.optionsUrdu);
       return {
         id: question.id,
-        prompt: question.prompt,
-        promptUrdu: question.promptUrdu ?? "",
+        promptHtml: bilingualHtml(question.prompt, question.promptUrdu),
         type: question.type,
         marks: item.marks ?? question.marks,
-        options: parseOptions(question.options),
-        optionsUrdu: parseOptions(question.optionsUrdu),
+        optionsHtml: options.map((option, index) =>
+          bilingualHtml(option, optionsUrdu[index]),
+        ),
       };
     })
     .filter((question): question is RunnerQuestion => question !== null);

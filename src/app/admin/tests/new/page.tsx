@@ -3,6 +3,7 @@ import { AlertTriangle, GraduationCap } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { getHierarchyTree } from "@/lib/hierarchy";
+import { bilingualHtml } from "@/lib/bilingual-html";
 import { BackLink, PageHeader } from "@/components/ui";
 import { TestBuilder, type BuilderQuestion, type BuilderStudent } from "@/components/test-builder";
 
@@ -36,6 +37,9 @@ export default async function NewTestPage() {
     id: question.id,
     prompt: question.prompt,
     promptUrdu: question.promptUrdu ?? "",
+    promptHtml: bilingualHtml(question.prompt, question.promptUrdu, {
+      clamp: true,
+    }),
     type: question.type,
     difficulty: question.difficulty,
     marks: question.marks,

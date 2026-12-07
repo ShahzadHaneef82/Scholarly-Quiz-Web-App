@@ -21,7 +21,6 @@ import {
   Wand2,
 } from "lucide-react";
 import { createTest, type TestFormState } from "@/actions/tests";
-import { BilingualText } from "@/components/bilingual-text";
 import { SubmitButton } from "@/components/submit-button";
 import {
   DIFFICULTIES,
@@ -43,6 +42,7 @@ export type BuilderQuestion = {
   id: string;
   prompt: string;
   promptUrdu: string;
+  promptHtml: string;
   type: string;
   difficulty: string;
   marks: number;
@@ -1037,13 +1037,10 @@ export function TestBuilder({
                       className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-slate-800">
-                          <BilingualText
-                            clamp
-                            text={question.prompt}
-                            urdu={question.promptUrdu}
-                          />
-                        </p>
+                        <p
+                          className="text-sm font-medium text-slate-800"
+                          dangerouslySetInnerHTML={{ __html: question.promptHtml }}
+                        />
                         <p className="mt-1 text-[11px] text-slate-500">
                           {question.subjectName} · {question.chapterName} ·{" "}
                           {question.topicName} · {question.marks} marks
@@ -1102,13 +1099,10 @@ export function TestBuilder({
                     {index + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-slate-800">
-                      <BilingualText
-                        clamp
-                        text={question.prompt}
-                        urdu={question.promptUrdu}
-                      />
-                    </p>
+                    <p
+                      className="text-sm font-medium text-slate-800"
+                      dangerouslySetInnerHTML={{ __html: question.promptHtml }}
+                    />
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <TypeBadge type={question.type} />
                       <DifficultyBadge difficulty={question.difficulty} />

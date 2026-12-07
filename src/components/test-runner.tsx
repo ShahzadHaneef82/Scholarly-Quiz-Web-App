@@ -14,18 +14,15 @@ import {
   Timer,
 } from "lucide-react";
 import { saveAnswerAction, submitTestAction } from "@/actions/attempts";
-import { BilingualText } from "@/components/bilingual-text";
 import { TypeBadge } from "@/components/ui";
 import { formatMarks } from "@/lib/format";
 
 export type RunnerQuestion = {
   id: string;
-  prompt: string;
-  promptUrdu: string;
+  promptHtml: string;
   type: string;
   marks: number;
-  options: string[];
-  optionsUrdu: string[];
+  optionsHtml: string[];
 };
 
 type AnswerValue = {
@@ -349,13 +346,14 @@ export function TestRunner({
           </div>
 
           <div className="p-5 sm:p-6">
-            <p className="whitespace-pre-wrap text-base font-medium leading-7 text-slate-900">
-              <BilingualText text={question.prompt} urdu={question.promptUrdu} />
-            </p>
+            <p
+              className="whitespace-pre-wrap text-base font-medium leading-7 text-slate-900"
+              dangerouslySetInnerHTML={{ __html: question.promptHtml }}
+            />
 
             {question.type === "mcq" ? (
               <div className="mt-6 space-y-2.5">
-                {question.options.map((option, index) => {
+                {question.optionsHtml.map((optionHtml, index) => {
                   const selected = value.selectedOption === String(index);
                   return (
                     <label
@@ -381,12 +379,10 @@ export function TestRunner({
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-slate-500 ring-1 ring-slate-200">
                         {String.fromCharCode(65 + index)}
                       </span>
-                      <span className="flex-1 text-sm leading-6 text-slate-700">
-                        <BilingualText
-                          text={option}
-                          urdu={question.optionsUrdu[index]}
-                        />
-                      </span>
+                      <span
+                        className="flex-1 text-sm leading-6 text-slate-700"
+                        dangerouslySetInnerHTML={{ __html: optionHtml }}
+                      />
                     </label>
                   );
                 })}

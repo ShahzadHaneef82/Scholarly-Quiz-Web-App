@@ -36,6 +36,7 @@ export default async function AdminDashboardPage() {
     recentTests,
     recentAttempts,
     recentQuestions,
+    gradedAttempts,
   ] = await Promise.all([
     db.user.count({ where: { role: "student", active: true } }),
     db.question.count(),
@@ -60,16 +61,16 @@ export default async function AdminDashboardPage() {
       take: 5,
       include: { topic: { include: { chapter: { include: { subject: true } } } } },
     }),
+    db.attempt.findMany({
+      where: { status: "graded" },
+      select: { totalMarks: true, maxMarks: true },
+    }),
   ]);
 
   const difficulty = Object.fromEntries(
     difficultyGroups.map((group) => [group.difficulty, group._count._all]),
   ) as Record<string, number>;
   const totalQuestions = questionCount || 1;
-  const gradedAttempts = await db.attempt.findMany({
-    where: { status: "graded" },
-    select: { totalMarks: true, maxMarks: true },
-  });
   const average =
     gradedAttempts.length > 0
       ? Math.round(

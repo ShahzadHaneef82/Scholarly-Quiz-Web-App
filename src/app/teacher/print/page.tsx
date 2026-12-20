@@ -361,11 +361,19 @@ export default async function TeacherPrintPage({
                               </span>
                             </div>
                             <ol className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
-                              {question.options.map((option, optionIndex) => (
-                                <li
-                                  key={optionIndex}
-                                  className="flex items-start gap-2 text-sm leading-6 text-slate-800"
-                                >
+                              {question.options.map((option, optionIndex) => {
+                                const hasUrduOption = Boolean(
+                                  optionsUrdu?.[optionIndex]?.trim(),
+                                );
+                                return (
+                                  <li
+                                    key={optionIndex}
+                                    className={`flex items-start gap-2 text-sm leading-6 text-slate-800 ${
+                                      hasUrduOption
+                                        ? "flex-col items-end text-right"
+                                        : ""
+                                    }`}
+                                  >
                                   <span className="w-4 shrink-0 font-semibold">
                                     {String.fromCharCode(65 + optionIndex)}.
                                   </span>
@@ -376,7 +384,8 @@ export default async function TeacherPrintPage({
                                     />
                                   </span>
                                 </li>
-                              ))}
+                                );
+                              })}
                             </ol>
                           </div>
                         </div>

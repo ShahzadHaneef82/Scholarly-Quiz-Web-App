@@ -189,6 +189,9 @@ export default async function TeacherReviewPage({
           {questions.map((question) => {
             const isDuplicate = duplicateIds.has(question.id);
             const isVerified = Boolean(question.verified);
+            const hasUrdu = question.type === "mcq"
+              ? Boolean(question.optionsUrdu?.trim())
+              : Boolean(question.modelAnswerUrdu?.trim());
             return (
               <div key={question.id} className="card p-4 border border-slate-200">
                 <div className="mb-3">
@@ -207,7 +210,7 @@ export default async function TeacherReviewPage({
                   </p>
                 </div>
 
-                <div className="mb-3 space-y-2 rounded border border-slate-200 bg-slate-50 p-3">
+                <div className={`mb-3 space-y-2 rounded border border-slate-200 bg-slate-50 p-3 ${hasUrdu ? "text-right" : ""}`}>
                   {question.type === "mcq" ? (
                     <ol className="list-decimal list-inside space-y-1 text-[0.95rem]">
                       {parseOptions(question.options).map((opt, i) => {
@@ -232,7 +235,10 @@ export default async function TeacherReviewPage({
                   {question.type === "mcq"
                     ? parseOptions(question.optionsUrdu).length > 0 && (
                         <div className="border-t border-slate-200 pt-2">
-                          <ol className="list-decimal list-inside space-y-1 text-[0.95rem]">
+                          <ol
+                            dir="rtl"
+                            className="list-decimal list-inside space-y-1 text-[0.95rem]"
+                          >
                             {parseOptions(question.optionsUrdu).map((opt, i) => {
                               const isCorrect = String(i) === String(question.correctOption);
                               return (
@@ -252,7 +258,7 @@ export default async function TeacherReviewPage({
                       )
                     : Boolean(question.modelAnswerUrdu) && (
                         <div className="border-t border-slate-200 pt-2">
-                          <div className="text-[0.95rem]">
+                          <div className="text-[0.95rem]" dir="rtl" lang="ur">
                             <p className="font-medium text-slate-900">جواب</p>
                             <MathText text={question.modelAnswerUrdu || "—"} className="urdu urdu-block" />
                             {question.explanationUrdu ? (

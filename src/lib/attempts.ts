@@ -5,6 +5,7 @@ import {
   normalizeQuestionType,
   signalForAnswer,
 } from "@/lib/difficulty";
+import { includesNewStudents } from "@/lib/test-assignment";
 
 export function attemptDeadline(startedAt: Date, durationMinutes: number) {
   return new Date(startedAt.getTime() + durationMinutes * 60 * 1000);
@@ -21,12 +22,18 @@ export async function startAttempt({
   testId: string;
   studentId: string;
 }) {
-  const test = await db.test.findUnique({
-    where: { id: testId },
-    include: {
-      questions: { include: { question: true }, orderBy: { position: "asc" } },
-    },
-  });
+  const [test, student] = await Promise.all([
+    db.test.findUnique({
+      where: { id: testId },
+      include: {
+        questions: { include: { question: true }, orderBy: { position: "asc" } },
+      },
+    }),
+    db.user.findUnique({
+      where: { id: studentId },
+      select: { classId: true },
+    }),
+  ]);
 
   if (!test) return { error: "Test not found." as const };
   if (test.status !== "published") {
@@ -44,7 +51,12 @@ export async function startAttempt({
   const assignment = await db.testAssignment.findUnique({
     where: { testId_studentId: { testId, studentId } },
   });
-  if (!assignment) return { error: "This test was not assigned to you." as const };
+  const classWideAccess =
+    includesNewStudents(test.assignmentMode) &&
+    student?.classId === test.classId;
+  if (!assignment && !classWideAccess) {
+    return { error: "This test was not assigned to you." as const };
+  }
 
   const existing = await db.attempt.findUnique({
     where: { testId_studentId: { testId, studentId } },

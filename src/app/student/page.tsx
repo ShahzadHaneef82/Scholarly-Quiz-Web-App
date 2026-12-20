@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Prisma } from "@prisma/client";
 import {
   ArrowRight,
   Award,
@@ -33,6 +34,20 @@ import { primarySubject, summarizeScope } from "@/lib/scope";
 
 export const metadata = { title: "Student dashboard" };
 
+const TEST_INCLUDE = {
+  class: true,
+  scopeTopics: {
+    include: {
+      topic: {
+        include: {
+          chapter: { include: { subject: true } },
+        },
+      },
+    },
+  },
+  _count: { select: { questions: true } },
+} satisfies Prisma.TestInclude;
+
 const STATE_ORDER: Record<string, number> = {
   in_progress: 0,
   available: 0,
@@ -49,23 +64,7 @@ export default async function StudentDashboardPage() {
     db.testAssignment.findMany({
       where: { studentId: student.id, test: { status: { not: "draft" } } },
       orderBy: { assignedAt: "desc" },
-      include: {
-        test: {
-          include: {
-            class: true,
-            scopeTopics: {
-              include: {
-                topic: {
-                  include: {
-                    chapter: { include: { subject: true } },
-                  },
-                },
-              },
-            },
-            _count: { select: { questions: true } },
-          },
-        },
-      },
+      include: { test: { include: TEST_INCLUDE } },
     }),
     db.attempt.findMany({
       where: { studentId: student.id },
@@ -74,6 +73,32 @@ export default async function StudentDashboardPage() {
     }),
     getStudentPerformance(student.id),
   ]);
+
+  // Fallback for a student created outside the app: whole-class tests that
+  // include future students still reach them even without an assignment row.
+  const classWideTests = student.classId
+    ? await db.test.findMany({
+        where: {
+          classId: student.classId,
+          assignmentMode: "class_all",
+          status: "published",
+          assignments: { none: { studentId: student.id } },
+        },
+        orderBy: { publishedAt: "desc" },
+        include: TEST_INCLUDE,
+      })
+    : [];
+
+  const assignedTests = [
+    ...assignments.map((assignment) => ({
+      test: assignment.test,
+      assignedAt: assignment.assignedAt,
+    })),
+    ...classWideTests.map((test) => ({
+      test,
+      assignedAt: test.publishedAt ?? test.createdAt,
+    })),
+  ];
 
   const attemptByTest = new Map(attempts.map((attempt) => [attempt.testId, attempt]));
   const now = new Date();
@@ -90,7 +115,7 @@ export default async function StudentDashboardPage() {
         )
       : null;
 
-  const cards = assignments.map((assignment) => {
+  const cards = assignedTests.map((assignment) => {
     const test = assignment.test;
     const attempt = attemptByTest.get(test.id) ?? null;
     const closed =
@@ -129,7 +154,7 @@ export default async function StudentDashboardPage() {
   });
 
   const subjectByTestId = new Map(
-    assignments.map((assignment) => [
+    assignedTests.map((assignment) => [
       assignment.test.id,
       primarySubject(assignment.test.scopeTopics),
     ]),

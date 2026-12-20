@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { hashPassword, requireAdmin } from "@/lib/auth";
+import { assignStudentToOpenClassTests } from "@/lib/class-assignments";
 import { db } from "@/lib/db";
 
 const createSchema = z.object({
@@ -66,7 +67,7 @@ export async function createStudent(formData: FormData) {
     );
   }
 
-  await db.user.create({
+  const student = await db.user.create({
     data: {
       name: data.name,
       email: data.email.toLowerCase(),
@@ -76,7 +77,10 @@ export async function createStudent(formData: FormData) {
     },
   });
 
+  await assignStudentToOpenClassTests(student.id, student.classId);
+
   revalidatePath("/admin/students");
+  revalidatePath("/student");
   redirect(withMessage("/admin/students", "success", "Student account created."));
 }
 
@@ -131,7 +135,7 @@ export async function updateStudent(formData: FormData) {
     );
   }
 
-  await db.user.update({
+  const updatedStudent = await db.user.update({
     where: { id: data.id },
     data: {
       name: data.name,
@@ -144,8 +148,14 @@ export async function updateStudent(formData: FormData) {
     },
   });
 
+  if (updatedStudent.active) {
+    await assignStudentToOpenClassTests(updatedStudent.id, updatedStudent.classId);
+  }
+
   revalidatePath("/admin/students");
+  revalidatePath(`/admin/students/${data.id}`);
   revalidatePath(`/admin/students/${data.id}/edit`);
+  revalidatePath("/student");
   redirect(withMessage("/admin/students", "success", "Student updated."));
 }
 

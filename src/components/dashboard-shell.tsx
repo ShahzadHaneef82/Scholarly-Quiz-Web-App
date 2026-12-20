@@ -33,6 +33,7 @@ const ADMIN_NAV: NavEntry[] = [
   { href: "/admin/tests", label: "Tests", icon: ClipboardCheck },
   { href: "/admin/grading", label: "Grading", icon: BookOpen },
   { href: "/admin/students", label: "Students", icon: Users },
+  { href: "/admin/teachers", label: "Teachers", icon: Users },
   { href: "/admin/account", label: "Reset password", icon: KeyRound },
 ];
 
@@ -41,16 +42,26 @@ const STUDENT_NAV: NavEntry[] = [
   { href: "/student/results", label: "My results", icon: BarChart3 },
 ];
 
+const TEACHER_NAV: NavEntry[] = [
+  { href: "/teacher/review", label: "Review questions", icon: FileQuestion, exact: true },
+  { href: "/teacher/print", label: "Print test", icon: ClipboardCheck },
+];
+
 export function DashboardShell({
   user,
   role,
   children,
 }: {
   user: { name: string; email: string; className: string | null };
-  role: "admin" | "student";
+  role: "admin" | "student" | "teacher";
   children: ReactNode;
 }) {
-  const nav = role === "admin" ? ADMIN_NAV : STUDENT_NAV;
+  const nav =
+    role === "admin"
+      ? ADMIN_NAV
+      : role === "teacher"
+        ? TEACHER_NAV
+        : STUDENT_NAV;
   const navItems = nav.map((item) => {
     const Icon = item.icon;
     return {
@@ -99,7 +110,11 @@ export function DashboardShell({
               {user.name}
             </span>
             <span className="block truncate text-xs text-slate-400">
-              {role === "admin" ? "Administrator" : user.className ?? "Student"}
+              {role === "admin"
+                ? "Administrator"
+                : role === "teacher"
+                  ? "Subject teacher"
+                  : user.className ?? "Student"}
             </span>
           </span>
         </div>
@@ -117,13 +132,13 @@ export function DashboardShell({
   );
 
   return (
-    <div className="min-h-screen lg:flex">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-slate-950 lg:flex">
+    <div className="min-h-screen lg:flex print:block print:min-h-0">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-slate-950 lg:flex print:hidden">
         {navContent}
       </aside>
 
-      <div className="flex min-h-screen w-full flex-col lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/85 px-4 backdrop-blur sm:px-6 lg:px-8">
+      <div className="flex min-h-screen w-full flex-col lg:pl-64 print:min-h-0 print:pl-0">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/85 px-4 backdrop-blur sm:px-6 lg:px-8 print:hidden">
           <div className="flex items-center gap-3">
             <MobileMenu>{navContent}</MobileMenu>
             <div className="hidden items-center gap-2 text-sm text-slate-500 sm:flex">
@@ -131,7 +146,9 @@ export function DashboardShell({
               <span>
                 {role === "admin"
                   ? "Manage your classes, tests and grading"
-                  : "Your tests and results, all in one place"}
+                  : role === "teacher"
+                    ? "Review and verify questions for your subjects"
+                    : "Your tests and results, all in one place"}
               </span>
             </div>
           </div>
@@ -147,7 +164,7 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:mx-0 print:max-w-none print:flex-none print:p-0">
           {children}
         </main>
       </div>

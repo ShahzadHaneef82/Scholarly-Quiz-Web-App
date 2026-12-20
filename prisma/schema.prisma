@@ -13,7 +13,7 @@ model User {
   name         String
   email        String       @unique
   passwordHash String
-  role         String       @default("student") // admin | student
+  role         String       @default("student") // admin | student | teacher
   active       Boolean      @default(true)
   classId      String?
   class        SchoolClass? @relation(fields: [classId], references: [id], onDelete: SetNull)
@@ -25,6 +25,8 @@ model User {
   createdTests      Test[]                      @relation("TestCreator")
   gradedAnswers     Answer[]                    @relation("AnswerGrader")
   difficultyChanges QuestionDifficultyHistory[] @relation("DifficultyChanger")
+  teacherSubjects   TeacherSubject[]
+  verifiedQuestions Question[] @relation("QuestionVerifier")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -61,6 +63,7 @@ model Subject {
   class    SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
   name     String
   chapters Chapter[]
+  teachers TeacherSubject[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -117,6 +120,10 @@ model Question {
   signalSum        Float   @default(0)
   correctCount     Int     @default(0)
   pValue           Float?
+  verified         Boolean @default(false)
+  verifiedById     String?
+  verifiedBy       User?   @relation("QuestionVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  verifiedAt       DateTime?
 
   createdById String?
   createdBy   User?   @relation("QuestionCreator", fields: [createdById], references: [id], onDelete: SetNull)
@@ -157,7 +164,7 @@ model Test {
   classId          String
   class            SchoolClass @relation(fields: [classId], references: [id], onDelete: Restrict)
   mode             String      @default("manual") // auto | manual
-  assignmentMode   String      @default("class") // class | students
+  assignmentMode   String      @default("class") // class | class_all | students
   durationMinutes  Int         @default(30)
   shuffleQuestions Boolean     @default(true)
   showAnswers      Boolean     @default(true)
@@ -260,4 +267,16 @@ model Answer {
 
   @@unique([attemptId, questionId])
   @@index([attemptId])
+}
+
+model TeacherSubject {
+  teacherId String
+  teacher   User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  assignedAt DateTime @default(now())
+
+  @@id([teacherId, subjectId])
+  @@index([teacherId])
+  @@index([subjectId])
 }

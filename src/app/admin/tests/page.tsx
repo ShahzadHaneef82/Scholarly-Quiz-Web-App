@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   Clock3,
   Plus,
+  Printer,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui";
 import { formatDate, formatMarks } from "@/lib/format";
 import { primarySubject, summarizeScope } from "@/lib/scope";
+import { includesNewStudents } from "@/lib/test-assignment";
 
 export const metadata = { title: "Tests" };
 
@@ -211,21 +213,47 @@ export default async function TestsPage({
                           </p>
                         </td>
                         <td>
-                          <span className="inline-flex items-center gap-1.5 text-sm">
-                            <Users className="h-3.5 w-3.5 text-slate-400" />
-                            {test._count.assignments}
-                          </span>
+                          {includesNewStudents(test.assignmentMode) ? (
+                            <span
+                              className="inline-flex items-center gap-1.5 text-sm"
+                              title="Whole class, including students who join later"
+                            >
+                              <Users className="h-3.5 w-3.5 text-slate-400" />
+                              Class
+                              <span className="rounded bg-indigo-50 px-1 py-0.5 text-[10px] font-semibold text-indigo-600">
+                                + new
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-sm">
+                              <Users className="h-3.5 w-3.5 text-slate-400" />
+                              {test._count.assignments}
+                            </span>
+                          )}
                         </td>
                         <td>
                           <StatusBadge status={test.status} />
                         </td>
                         <td className="text-right">
-                          <Link
-                            href={`/admin/tests/${test.id}`}
-                            className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
-                          >
-                            Open <ArrowRight className="h-3.5 w-3.5" />
-                          </Link>
+                          <div className="flex items-center justify-end gap-3">
+                            {test._count.questions > 0 ? (
+                              <Link
+                                href={`/admin/tests/${test.id}/print?print=1`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-indigo-600"
+                                title="Open a print-ready question paper"
+                              >
+                                <Printer className="h-3.5 w-3.5" /> PDF
+                              </Link>
+                            ) : null}
+                            <Link
+                              href={`/admin/tests/${test.id}`}
+                              className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+                            >
+                              Open <ArrowRight className="h-3.5 w-3.5" />
+                            </Link>
+                          </div>
                         </td>
                       </tr>
                     ))}

@@ -27,6 +27,7 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { formatDateTime, formatMarks } from "@/lib/format";
 import { summarizeScope } from "@/lib/scope";
+import { includesNewStudents } from "@/lib/test-assignment";
 
 export const metadata = { title: "Test instructions" };
 
@@ -62,7 +63,14 @@ export default async function TestInstructionsPage({
     },
   });
 
-  if (!test || test.assignments.length === 0) notFound();
+  if (!test) notFound();
+
+  const classWideAccess =
+    includesNewStudents(test.assignmentMode) &&
+    test.status === "published" &&
+    test.classId === student.classId;
+
+  if (test.assignments.length === 0 && !classWideAccess) notFound();
 
   const attempt = await db.attempt.findUnique({
     where: { testId_studentId: { testId: test.id, studentId: student.id } },

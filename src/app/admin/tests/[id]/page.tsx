@@ -7,12 +7,21 @@ import {
   Clock3,
   ListChecks,
   LockKeyhole,
+  Printer,
   Shuffle,
   Trash2,
+  UserPlus,
   Users,
   XCircle,
 } from "lucide-react";
-import { closeTest, deleteTest, publishTest } from "@/actions/tests";
+import {
+  addNewClassStudents,
+  addStudentsToTest,
+  closeTest,
+  deleteTest,
+  publishTest,
+  setNewStudentsOption,
+} from "@/actions/tests";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { BilingualText } from "@/components/bilingual-text";
@@ -35,6 +44,11 @@ import {
   percent,
 } from "@/lib/format";
 import { summarizeScope } from "@/lib/scope";
+import {
+  assignmentModeHint,
+  includesNewStudents,
+  isWholeClassAssignment,
+} from "@/lib/test-assignment";
 
 export const metadata = { title: "Test details" };
 
@@ -52,7 +66,15 @@ export default async function TestDetailPage({
   const test = await db.test.findUnique({
     where: { id },
     include: {
-      class: true,
+      class: {
+        include: {
+          students: {
+            where: { role: "student", active: true },
+            orderBy: { name: "asc" },
+            select: { id: true, name: true, email: true },
+          },
+        },
+      },
       scopeTopics: {
         include: {
           topic: {
@@ -104,6 +126,31 @@ export default async function TestDetailPage({
       : null;
 
   const scope = summarizeScope(test.scopeTopics).label;
+  const wholeClass = isWholeClassAssignment(test.assignmentMode);
+  const followsNewStudents = includesNewStudents(test.assignmentMode);
+  const assignedStudentIds = new Set(
+    test.assignments.map((assignment) => assignment.studentId),
+  );
+  const missingClassStudents = wholeClass
+    ? test.class.students.filter(
+        (student) => !assignedStudentIds.has(student.id),
+      )
+    : [];
+  const displayedStudents = followsNewStudents
+    ? test.class.students.map((student) => ({
+        id: student.id,
+        student,
+      }))
+    : test.assignments.map((assignment) => ({
+        id: assignment.id,
+        student: assignment.student,
+      }));
+  const displayedStudentIds = new Set(
+    displayedStudents.map((entry) => entry.student.id),
+  );
+  const unassignedStudents = test.class.students.filter(
+    (student) => !displayedStudentIds.has(student.id),
+  );
 
   return (
     <>
@@ -115,8 +162,36 @@ export default async function TestDetailPage({
         action={
           <>
             <StatusBadge status={test.status} />
+            {test.questions.length > 0 ? (
+              <Link
+                href={`/admin/tests/${test.id}/print?print=1`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-secondary"
+                title="Open a print-ready question paper"
+              >
+                <Printer className="h-4 w-4" /> Print / PDF
+              </Link>
+            ) : null}
             {test.status === "draft" ? (
-              <form action={publishTest.bind(null, test.id)}>
+              <form
+                action={publishTest.bind(null, test.id)}
+                className="flex flex-wrap items-center gap-3"
+              >
+                {wholeClass ? (
+                  <label
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600"
+                    title="Students who join this class after publishing will also receive the test"
+                  >
+                    <input
+                      type="checkbox"
+                      name="includeNewStudents"
+                      defaultChecked={followsNewStudents}
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
+                    />
+                    Include new students
+                  </label>
+                ) : null}
                 <SubmitButton pendingText="Publishing…">
                   <CheckCircle2 className="h-4 w-4" /> Publish
                 </SubmitButton>
@@ -188,8 +263,8 @@ export default async function TestDetailPage({
         />
         <StatCard
           label="Assigned students"
-          value={test.assignments.length}
-          hint={test.assignmentMode === "class" ? "Whole class" : "Selected students"}
+          value={displayedStudents.length}
+          hint={assignmentModeHint(test.assignmentMode)}
           icon={Users}
           tone="blue"
         />
@@ -274,7 +349,7 @@ export default async function TestDetailPage({
             <div className="border-b border-slate-100 px-5 py-4">
               <h2 className="section-title">Student results</h2>
               <p className="text-xs text-slate-500">
-                {test.assignments.length} assigned · {test.attempts.length} started
+                {displayedStudents.length} assigned · {test.attempts.length} started
               </p>
             </div>
             {test.attempts.length === 0 ? (
@@ -415,17 +490,122 @@ export default async function TestDetailPage({
           <div className="card card-pad">
             <h2 className="section-title">Assigned students</h2>
             <p className="mt-1 text-xs text-slate-500">
-              {test.assignmentMode === "class"
-                ? "Everyone active in the class at publish time."
-                : "Hand-picked students."}
+              {followsNewStudents
+                ? "Everyone active in the class, including students who join later."
+                : test.assignmentMode === "class"
+                  ? "Everyone active in the class at publish time."
+                  : "Hand-picked students."}
             </p>
-            {test.assignments.length === 0 ? (
+
+            {followsNewStudents ? (
+              <p className="mt-3 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 text-xs leading-5 text-indigo-800">
+                New students who join this class automatically receive this test.
+              </p>
+            ) : null}
+
+            {test.status === "published" && wholeClass ? (
+              <form
+                action={setNewStudentsOption.bind(
+                  null,
+                  test.id,
+                  !followsNewStudents,
+                )}
+                className="mt-2"
+              >
+                <SubmitButton
+                  variant="ghost"
+                  small
+                  pendingText="Saving…"
+                  className="w-full justify-start px-2 text-xs"
+                >
+                  {followsNewStudents
+                    ? "Stop including new students"
+                    : "Include students who join later"}
+                </SubmitButton>
+              </form>
+            ) : null}
+
+            {test.status === "published" &&
+            wholeClass &&
+            missingClassStudents.length > 0 ? (
+              <form
+                action={addNewClassStudents.bind(null, test.id)}
+                className="mt-3"
+              >
+                <SubmitButton
+                  variant="secondary"
+                  small
+                  pendingText="Adding…"
+                  className="w-full"
+                >
+                  <UserPlus className="h-3.5 w-3.5" /> Add{" "}
+                  {missingClassStudents.length} new student
+                  {missingClassStudents.length === 1 ? "" : "s"}
+                </SubmitButton>
+              </form>
+            ) : null}
+
+            {test.status === "published" && unassignedStudents.length > 0 ? (
+              <details className="mt-3 rounded-xl border border-slate-200 bg-white">
+                <summary className="cursor-pointer px-3 py-2.5 text-xs font-semibold text-indigo-600">
+                  Add students ({unassignedStudents.length})
+                </summary>
+                <form
+                  action={addStudentsToTest.bind(null, test.id)}
+                  className="border-t border-slate-100 p-3"
+                >
+                  <p className="text-xs leading-5 text-slate-500">
+                    Choose active students from {test.class.name}
+                    {test.class.section ? ` — ${test.class.section}` : ""} to
+                    add to this published test.
+                  </p>
+                  <div className="mt-2 max-h-52 space-y-1 overflow-y-auto">
+                    {unassignedStudents.map((student) => (
+                      <label
+                        key={student.id}
+                        className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-slate-50"
+                      >
+                        <input
+                          type="checkbox"
+                          name="studentIds"
+                          value={student.id}
+                          className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium text-slate-700">
+                            {student.name}
+                          </span>
+                          <span className="block truncate text-slate-400">
+                            {student.email}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <SubmitButton
+                    small
+                    pendingText="Adding…"
+                    className="mt-3 w-full"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" /> Add selected students
+                  </SubmitButton>
+                </form>
+              </details>
+            ) : null}
+
+            {displayedStudents.length === 0 ? (
               <p className="mt-3 rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">
-                No students assigned. Add students to the class, then publish.
+                {followsNewStudents
+                  ? "No students in this class yet. Students added later will automatically receive this test."
+                  : test.status === "published"
+                    ? unassignedStudents.length > 0
+                      ? "No students assigned yet. Use Add students above to add them."
+                      : "No active students in this class yet."
+                    : "No students assigned. Add students to the class, then publish."}
               </p>
             ) : (
               <div className="mt-3 max-h-64 space-y-1.5 overflow-y-auto">
-                {test.assignments.map((assignment) => (
+                {displayedStudents.map((assignment) => (
                   <div
                     key={assignment.id}
                     className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs"

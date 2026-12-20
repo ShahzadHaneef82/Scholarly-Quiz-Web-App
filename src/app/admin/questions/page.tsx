@@ -1,20 +1,19 @@
 import Link from "next/link";
 import {
   FileQuestion,
-  Filter,
   LockKeyhole,
   Pencil,
   Plus,
   Sparkles,
   Trash2,
   Upload,
-  X,
 } from "lucide-react";
 import { deleteQuestion } from "@/actions/questions";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { getHierarchyTree } from "@/lib/hierarchy";
 import { BilingualText } from "@/components/bilingual-text";
+import { QuestionFilters } from "@/components/question-filters";
 import {
   Alert,
   DifficultyBadge,
@@ -24,6 +23,10 @@ import {
 } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/submit-button";
 import { formatPercent } from "@/lib/format";
+import {
+  hasQuestionFilters,
+  questionFilterWhere,
+} from "@/lib/question-filters";
 
 export const metadata = { title: "Question bank" };
 
@@ -48,27 +51,7 @@ export default async function QuestionsPage({
   const params = await searchParams;
   const hierarchy = await getHierarchyTree();
 
-  const where = {
-    ...(params.topicId
-      ? { topicId: params.topicId }
-      : params.chapterId
-        ? { topic: { chapterId: params.chapterId } }
-        : params.subjectId
-          ? { topic: { chapter: { subjectId: params.subjectId } } }
-          : params.classId
-            ? { topic: { chapter: { subject: { classId: params.classId } } } }
-            : {}),
-    ...(params.type ? { type: params.type } : {}),
-    ...(params.difficulty ? { difficulty: params.difficulty } : {}),
-    ...(params.q
-      ? {
-          OR: [
-            { prompt: { contains: params.q } },
-            { promptUrdu: { contains: params.q } },
-          ],
-        }
-      : {}),
-  };
+  const where = questionFilterWhere(params);
 
   const [questions, total] = await Promise.all([
     db.question.findMany({
@@ -82,15 +65,7 @@ export default async function QuestionsPage({
     db.question.count({ where }),
   ]);
 
-  const filtered = Boolean(
-    params.classId ||
-      params.subjectId ||
-      params.chapterId ||
-      params.topicId ||
-      params.type ||
-      params.difficulty ||
-      params.q,
-  );
+  const filtered = hasQuestionFilters(params);
 
   return (
     <>
@@ -121,93 +96,28 @@ export default async function QuestionsPage({
         </div>
       ) : null}
 
-      <form className="card mb-5 p-4" method="get">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <Filter className="h-4 w-4 text-slate-400" /> Filter questions
-          </div>
-          {filtered ? (
-            <Link
-              href="/admin/questions"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-indigo-600"
-            >
-              <X className="h-3.5 w-3.5" /> Clear filters
-            </Link>
-          ) : null}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <select name="classId" className="select" defaultValue={params.classId ?? ""}>
-            <option value="">All classes</option>
-            {hierarchy.map((schoolClass) => (
-              <option key={schoolClass.id} value={schoolClass.id}>
-                {schoolClass.name}
-                {schoolClass.section ? ` — ${schoolClass.section}` : ""}
-              </option>
-            ))}
-          </select>
-          <select name="subjectId" className="select" defaultValue={params.subjectId ?? ""}>
-            <option value="">All subjects</option>
-            {hierarchy.flatMap((schoolClass) =>
-              schoolClass.subjects.map((subject) => (
-                <option key={subject.id} value={subject.id}>
-                  {schoolClass.name} · {subject.name}
-                </option>
-              )),
-            )}
-          </select>
-          <select name="chapterId" className="select" defaultValue={params.chapterId ?? ""}>
-            <option value="">All chapters</option>
-            {hierarchy.flatMap((schoolClass) =>
-              schoolClass.subjects.flatMap((subject) =>
-                subject.chapters.map((chapter) => (
-                  <option key={chapter.id} value={chapter.id}>
-                    {subject.name} · {chapter.name}
-                  </option>
-                )),
-              ),
-            )}
-          </select>
-          <select name="topicId" className="select" defaultValue={params.topicId ?? ""}>
-            <option value="">All topics</option>
-            {hierarchy.flatMap((schoolClass) =>
-              schoolClass.subjects.flatMap((subject) =>
-                subject.chapters.flatMap((chapter) =>
-                  chapter.topics.map((topic) => (
-                    <option key={topic.id} value={topic.id}>
-                      {chapter.name} · {topic.name}
-                    </option>
-                  )),
-                ),
-              ),
-            )}
-          </select>
-          <select name="type" className="select" defaultValue={params.type ?? ""}>
-            <option value="">All types</option>
-            <option value="mcq">Quiz (MCQ)</option>
-            <option value="short">Short answer</option>
-            <option value="long">Long answer</option>
-          </select>
-          <select
-            name="difficulty"
-            className="select"
-            defaultValue={params.difficulty ?? ""}
-          >
-            <option value="">All difficulties</option>
-            <option value="easy">Easy</option>
-            <option value="moderate">Moderate</option>
-            <option value="difficult">Difficult</option>
-          </select>
-          <input
-            name="q"
-            className="input"
-            placeholder="Search question text…"
-            defaultValue={params.q ?? ""}
-          />
-          <button type="submit" className="btn-primary">
-            Apply filters
-          </button>
-        </div>
-      </form>
+      <QuestionFilters
+        key={[
+          params.classId,
+          params.subjectId,
+          params.chapterId,
+          params.topicId,
+          params.type,
+          params.difficulty,
+          params.q,
+        ].join("|")}
+        hierarchy={hierarchy}
+        initial={{
+          classId: params.classId,
+          subjectId: params.subjectId,
+          chapterId: params.chapterId,
+          topicId: params.topicId,
+          type: params.type,
+          difficulty: params.difficulty,
+          q: params.q,
+        }}
+        filtered={filtered}
+      />
 
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm text-slate-500">

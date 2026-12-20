@@ -37,6 +37,11 @@ import {
 import type { HierarchyClass } from "@/lib/hierarchy";
 import { DifficultyBadge, TypeBadge } from "@/components/ui";
 import { formatMarks } from "@/lib/format";
+import {
+  includesNewStudents,
+  isWholeClassAssignment,
+  type AssignmentMode,
+} from "@/lib/test-assignment";
 
 export type BuilderQuestion = {
   id: string;
@@ -101,7 +106,8 @@ export function TestBuilder({
   const [showAnswers, setShowAnswers] = useState(true);
   const [availableFrom, setAvailableFrom] = useState("");
   const [availableUntil, setAvailableUntil] = useState("");
-  const [assignmentMode, setAssignmentMode] = useState<"class" | "students">("class");
+  const [assignmentMode, setAssignmentMode] =
+    useState<AssignmentMode>("class");
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [selected, setSelected] = useState<BuilderQuestion[]>([]);
   const [counts, setCounts] = useState<DifficultyCounts>({
@@ -272,8 +278,9 @@ export function TestBuilder({
         selectedByDifficulty[difficulty] !== autoDifficultyTargets[difficulty],
     );
 
-  const assignedCount =
-    assignmentMode === "class" ? classStudents.length : selectedStudentIds.length;
+  const assignedCount = isWholeClassAssignment(assignmentMode)
+    ? classStudents.length
+    : selectedStudentIds.length;
 
   const resetSelection = () => {
     setSelected([]);
@@ -429,11 +436,15 @@ export function TestBuilder({
           setLocalError("Add at least one question before saving the test.");
           return;
         }
-        if (intent === "publish" && assignedCount === 0) {
+        if (
+          intent === "publish" &&
+          assignedCount === 0 &&
+          !includesNewStudents(assignmentMode)
+        ) {
           event.preventDefault();
           setLocalError(
-            assignmentMode === "class"
-              ? "This class has no active students. Add students or assign individuals."
+            isWholeClassAssignment(assignmentMode)
+              ? "This class has no active students. Add students, include new students, or assign individuals."
               : "Select at least one student before publishing.",
           );
           return;
@@ -1156,9 +1167,13 @@ export function TestBuilder({
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <button
               type="button"
-              onClick={() => setAssignmentMode("class")}
+              onClick={() =>
+                setAssignmentMode((current) =>
+                  isWholeClassAssignment(current) ? current : "class",
+                )
+              }
               className={`rounded-2xl border p-4 text-left transition ${
-                assignmentMode === "class"
+                isWholeClassAssignment(assignmentMode)
                   ? "border-indigo-300 bg-indigo-50 ring-1 ring-indigo-200"
                   : "border-slate-200 hover:border-slate-300"
               }`}
@@ -1188,6 +1203,33 @@ export function TestBuilder({
               </span>
             </button>
           </div>
+
+          {isWholeClassAssignment(assignmentMode) ? (
+            <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition hover:border-slate-300">
+              <input
+                type="checkbox"
+                checked={includesNewStudents(assignmentMode)}
+                onChange={(event) =>
+                  setAssignmentMode(event.target.checked ? "class_all" : "class")
+                }
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600"
+              />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-slate-800">
+                  Include new students
+                </span>
+                <span className="mt-0.5 block text-xs leading-5 text-slate-500">
+                  {classStudents.length === 0
+                    ? `You can publish now — students added to ${
+                        selectedClass?.name ?? "this class"
+                      } later will receive the test automatically.`
+                    : `Students who join ${
+                        selectedClass?.name ?? "this class"
+                      } after publishing will receive the test automatically.`}
+                </span>
+              </span>
+            </label>
+          ) : null}
 
           {assignmentMode === "students" ? (
             <div className="mt-4 rounded-xl border border-slate-200">
@@ -1272,9 +1314,16 @@ export function TestBuilder({
                 {selectedScopeIds.length === 1 ? "" : "s"}
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-slate-500">Assigned</span>
-              <span className="font-bold text-slate-900">{assignedCount}</span>
+              <span className="text-right font-bold text-slate-900">
+                {assignedCount}
+                {includesNewStudents(assignmentMode) ? (
+                  <span className="ml-1 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600">
+                    + new
+                  </span>
+                ) : null}
+              </span>
             </div>
           </div>
 
@@ -1339,8 +1388,9 @@ export function TestBuilder({
             </SubmitButton>
           </div>
           <p className="mt-3 text-[11px] leading-5 text-slate-400">
-            Publishing makes the test visible to assigned students immediately. Drafts
-            stay private.
+            {includesNewStudents(assignmentMode)
+              ? "Publishing makes the test visible to the whole class, including students who join later. Drafts stay private."
+              : "Publishing makes the test visible to assigned students immediately. Drafts stay private."}
           </p>
         </div>
 

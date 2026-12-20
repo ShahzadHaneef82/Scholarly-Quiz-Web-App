@@ -4,7 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
+import { syncTestClassAssignments } from "@/lib/class-assignments";
 import { db } from "@/lib/db";
+import {
+  ASSIGNMENT_MODES,
+  includesNewStudents,
+  isWholeClassAssignment,
+} from "@/lib/test-assignment";
 
 export type TestFormState = { error?: string };
 
@@ -30,7 +36,7 @@ const payloadSchema = z.object({
   shuffleQuestions: z.boolean(),
   showAnswers: z.boolean(),
   mode: z.enum(["auto", "manual"]),
-  assignmentMode: z.enum(["class", "students"]),
+  assignmentMode: z.enum(ASSIGNMENT_MODES),
   studentIds: z.array(z.string()),
   questions: z.array(questionInput).min(1, "Add at least one question."),
   availableFrom: z.string().nullable().optional(),
@@ -125,7 +131,7 @@ export async function createTest(
   const assignmentMode = data.assignmentMode;
   let studentIds: string[] = [];
 
-  if (assignmentMode === "class") {
+  if (isWholeClassAssignment(assignmentMode)) {
     const students = await db.user.findMany({
       where: { role: "student", active: true, classId: data.classId },
       select: { id: true },
@@ -148,7 +154,7 @@ export async function createTest(
     studentIds = uniqueStudentIds;
   }
 
-  if (publish && studentIds.length === 0) {
+  if (publish && studentIds.length === 0 && !includesNewStudents(assignmentMode)) {
     return {
       error:
         "Assign this test to at least one student before publishing. Add students to the class first, or select students manually.",
@@ -198,7 +204,7 @@ export async function createTest(
   redirect(`/admin/tests/${test.id}?success=Test+${publish ? "published" : "saved+as+draft"}.`);
 }
 
-export async function publishTest(testId: string) {
+export async function publishTest(testId: string, formData: FormData) {
   await requireAdmin();
 
   const test = await db.test.findUnique({
@@ -216,27 +222,19 @@ export async function publishTest(testId: string) {
     redirect(`/admin/tests/${testId}?error=Add+questions+before+publishing.`);
   }
 
-  if (test.assignmentMode === "class") {
-    const students = await db.user.findMany({
-      where: { role: "student", active: true, classId: test.classId },
-      select: { id: true },
-    });
-    const existing = await db.testAssignment.findMany({
-      where: { testId },
-      select: { studentId: true },
-    });
-    const existingIds = new Set(existing.map((item) => item.studentId));
-    const missing = students.filter((student) => !existingIds.has(student.id));
+  const includeNewStudents = formData.get("includeNewStudents") === "on";
+  const assignmentMode = isWholeClassAssignment(test.assignmentMode)
+    ? includeNewStudents
+      ? "class_all"
+      : "class"
+    : test.assignmentMode;
 
-    if (missing.length > 0) {
-      await db.testAssignment.createMany({
-        data: missing.map((student) => ({ testId, studentId: student.id })),
-      });
-    }
+  if (isWholeClassAssignment(assignmentMode)) {
+    await syncTestClassAssignments(testId);
   }
 
   const assignmentCount = await db.testAssignment.count({ where: { testId } });
-  if (assignmentCount === 0) {
+  if (assignmentCount === 0 && !includesNewStudents(assignmentMode)) {
     redirect(
       `/admin/tests/${testId}?error=This+test+has+no+assigned+students.+Add+students+to+the+class+or+assign+individual+students.`,
     );
@@ -244,13 +242,132 @@ export async function publishTest(testId: string) {
 
   await db.test.update({
     where: { id: testId },
-    data: { status: "published", publishedAt: new Date() },
+    data: {
+      status: "published",
+      publishedAt: new Date(),
+      assignmentMode,
+    },
   });
 
   revalidatePath("/admin/tests");
   revalidatePath(`/admin/tests/${testId}`);
   revalidatePath("/student");
   redirect(`/admin/tests/${testId}?success=Test+published.`);
+}
+
+export async function addNewClassStudents(testId: string) {
+  await requireAdmin();
+
+  const added = await syncTestClassAssignments(testId);
+
+  revalidatePath("/admin/tests");
+  revalidatePath(`/admin/tests/${testId}`);
+  revalidatePath("/student");
+
+  const message =
+    added > 0
+      ? `${added} new student${added === 1 ? "" : "s"} added to this test.`
+      : "All current class students are already assigned.";
+  redirect(`/admin/tests/${testId}?success=${encodeURIComponent(message)}`);
+}
+
+export async function addStudentsToTest(testId: string, formData: FormData) {
+  await requireAdmin();
+
+  const test = await db.test.findUnique({
+    where: { id: testId },
+    select: { classId: true, status: true },
+  });
+
+  if (!test) redirect("/admin/tests?error=Test+not+found.");
+  if (test.status !== "published") {
+    redirect(
+      `/admin/tests/${testId}?error=Students+can+only+be+added+to+a+published+test.`,
+    );
+  }
+
+  const studentIds = Array.from(
+    new Set(
+      formData
+        .getAll("studentIds")
+        .map((value) => String(value))
+        .filter(Boolean),
+    ),
+  );
+
+  if (studentIds.length === 0) {
+    redirect(`/admin/tests/${testId}?error=Select+at+least+one+student.`);
+  }
+
+  const students = await db.user.findMany({
+    where: {
+      id: { in: studentIds },
+      role: "student",
+      active: true,
+      classId: test.classId,
+    },
+    select: { id: true },
+  });
+
+  if (students.length !== studentIds.length) {
+    redirect(
+      `/admin/tests/${testId}?error=One+or+more+selected+students+are+not+in+this+class.`,
+    );
+  }
+
+  const result = await db.testAssignment.createMany({
+    data: studentIds.map((studentId) => ({ testId, studentId })),
+    skipDuplicates: true,
+  });
+
+  revalidatePath("/admin/tests");
+  revalidatePath(`/admin/tests/${testId}`);
+  revalidatePath("/student");
+
+  const message =
+    result.count > 0
+      ? `${result.count} student${result.count === 1 ? "" : "s"} added to this test.`
+      : "Those students are already assigned to this test.";
+  redirect(`/admin/tests/${testId}?success=${encodeURIComponent(message)}`);
+}
+
+export async function setNewStudentsOption(
+  testId: string,
+  includeNewStudents: boolean,
+) {
+  await requireAdmin();
+
+  const test = await db.test.findUnique({
+    where: { id: testId },
+    select: { assignmentMode: true },
+  });
+
+  if (!test) redirect("/admin/tests?error=Test+not+found.");
+  if (!isWholeClassAssignment(test.assignmentMode)) {
+    redirect(
+      `/admin/tests/${testId}?error=Only+whole-class+tests+can+include+new+students.`,
+    );
+  }
+
+  if (includeNewStudents) {
+    await syncTestClassAssignments(testId);
+  }
+
+  await db.test.update({
+    where: { id: testId },
+    data: { assignmentMode: includeNewStudents ? "class_all" : "class" },
+  });
+
+  revalidatePath("/admin/tests");
+  revalidatePath(`/admin/tests/${testId}`);
+  revalidatePath("/student");
+  redirect(
+    `/admin/tests/${testId}?success=${encodeURIComponent(
+      includeNewStudents
+        ? "This test will now include students who join the class later."
+        : "New students will no longer be added to this test automatically.",
+    )}`,
+  );
 }
 
 export async function closeTest(testId: string) {

@@ -12,7 +12,7 @@ export type CurrentUser = {
   id: string;
   name: string;
   email: string;
-  role: "admin" | "student";
+  role: "admin" | "student" | "teacher";
   classId: string | null;
   className: string | null;
 };
@@ -127,5 +127,12 @@ export async function requireStudent() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role !== "student") redirect("/admin");
+  return user;
+}
+
+export async function requireTeacher() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (user.role !== "teacher") redirect("/admin");
   return user;
 }

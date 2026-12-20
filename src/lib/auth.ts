@@ -119,6 +119,7 @@ export async function requireUser() {
 export async function requireAdmin() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (user.role === "teacher") redirect("/teacher/review");
   if (user.role !== "admin") redirect("/student");
   return user;
 }
@@ -126,6 +127,7 @@ export async function requireAdmin() {
 export async function requireStudent() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (user.role === "teacher") redirect("/teacher/review");
   if (user.role !== "student") redirect("/admin");
   return user;
 }

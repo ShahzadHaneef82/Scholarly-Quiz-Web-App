@@ -206,69 +206,58 @@ export default async function TeacherReviewPage({
                   </p>
                 </div>
 
-                <details className="mb-3 rounded border border-slate-200 bg-slate-50 p-3">
-                  <summary className="cursor-pointer text-xs font-semibold text-indigo-600">
-                    Show answer / options
-                  </summary>
-                  <div className="mt-2 space-y-2">
-                    {question.type === "mcq" ? (
-                      <ol className="list-decimal list-inside space-y-1 text-sm">
-                        {parseOptions(question.options).map((opt, i) => {
-                          const isCorrect = String(i) === String(question.correctOption);
-                          return (
-                            <li key={i} className={isCorrect ? "font-semibold text-emerald-700" : ""}>
-                              {opt}{isCorrect ? " ✓ correct" : ""}
-                            </li>
-                          );
-                        })}
-                      </ol>
-                    ) : (
-                      <div className="text-sm">
-                        <p className="font-medium text-slate-900">Answer</p>
-                        <p className="whitespace-pre-wrap leading-relaxed">
-                          {question.modelAnswer || "—"}
-                        </p>
-                        {question.explanation ? (
-                          <p className="mt-1 text-slate-500">{question.explanation}</p>
-                        ) : null}
-                      </div>
-                    )}
-                  </div>
-                </details>
-
-                {(question.type === "mcq"
-                  ? parseOptions(question.optionsUrdu).length > 0
-                  : Boolean(question.modelAnswerUrdu)) && (
-                  <details className="mb-3 rounded border border-slate-200 bg-slate-50 p-3">
-                    <summary className="cursor-pointer text-xs font-semibold text-indigo-600">
-                      Show answer / options (Urdu)
-                    </summary>
-                    <div className="mt-2 space-y-2">
-                      {question.type === "mcq" ? (
-                        <ol className="list-decimal list-inside space-y-1 text-sm">
-                          {parseOptions(question.optionsUrdu).map((opt, i) => {
-                            const isCorrect = String(i) === String(question.correctOption);
-                            return (
-                              <li key={i} className={isCorrect ? "font-semibold text-emerald-700" : ""}>
-                                {opt}{isCorrect ? " ✓ correct" : ""}
-                              </li>
-                            );
-                          })}
-                        </ol>
-                      ) : (
-                        <div className="text-sm">
-                          <p className="font-medium text-slate-900">جواب</p>
-                          <p className="whitespace-pre-wrap leading-relaxed">
-                            {question.modelAnswerUrdu || "—"}
-                          </p>
-                          {question.explanationUrdu ? (
-                            <p className="mt-1 text-slate-500">{question.explanationUrdu}</p>
-                          ) : null}
-                        </div>
-                      )}
+                <div className="mb-3 space-y-2 rounded border border-slate-200 bg-slate-50 p-3">
+                  {question.type === "mcq" ? (
+                    <ol className="list-decimal list-inside space-y-1 text-[0.95rem]">
+                      {parseOptions(question.options).map((opt, i) => {
+                        const isCorrect = String(i) === String(question.correctOption);
+                        return (
+                          <li key={i} className={isCorrect ? "font-semibold text-emerald-700" : ""}>
+                            {opt}{isCorrect ? " ✓ correct" : ""}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  ) : (
+                    <div className="text-[0.95rem]">
+                      <p className="font-medium text-slate-900">Answer</p>
+                      <p className="whitespace-pre-wrap leading-relaxed">
+                        {question.modelAnswer || "—"}
+                      </p>
+                      {question.explanation ? (
+                        <p className="mt-1 text-slate-500">{question.explanation}</p>
+                      ) : null}
                     </div>
-                  </details>
-                )}
+                  )}
+                  {question.type === "mcq"
+                    ? parseOptions(question.optionsUrdu).length > 0
+                    : Boolean(question.modelAnswerUrdu) ? (
+                      <div className="border-t border-slate-200 pt-2">
+                        {question.type === "mcq" ? (
+                          <ol className="list-decimal list-inside space-y-1 text-[0.95rem]">
+                            {parseOptions(question.optionsUrdu).map((opt, i) => {
+                              const isCorrect = String(i) === String(question.correctOption);
+                              return (
+                                <li key={i} className={isCorrect ? "font-semibold text-emerald-700" : ""}>
+                                  {opt}{isCorrect ? " ✓ correct" : ""}
+                                </li>
+                              );
+                            })}
+                          </ol>
+                        ) : (
+                          <div className="text-[0.95rem]">
+                            <p className="font-medium text-slate-900">جواب</p>
+                            <p className="whitespace-pre-wrap leading-relaxed">
+                              {question.modelAnswerUrdu || "—"}
+                            </p>
+                            {question.explanationUrdu ? (
+                              <p className="mt-1 text-slate-500">{question.explanationUrdu}</p>
+                            ) : null}
+                          </div>
+                        )}
+                      </div>
+                    ) : null}
+                </div>
 
                 <div className="flex flex-wrap items-center gap-2 mb-3">
                   <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium ${isVerified ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>

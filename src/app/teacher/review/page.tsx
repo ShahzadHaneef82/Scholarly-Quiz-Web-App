@@ -6,6 +6,7 @@ import { requireTeacher } from "@/lib/auth";
 import { BilingualText } from "@/components/bilingual-text";
 import { DifficultyBadge, PageHeader, TypeBadge } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/submit-button";
+import { parseOptions } from "@/lib/format";
 import { TeacherReviewFilters } from "./filters";
 
 type Search = {
@@ -204,6 +205,36 @@ export default async function TeacherReviewPage({
                     {question.topic.name}
                   </p>
                 </div>
+
+                <details className="mb-3 rounded border border-slate-200 bg-slate-50 p-3">
+                  <summary className="cursor-pointer text-xs font-semibold text-indigo-600">
+                    Show answer / options
+                  </summary>
+                  <div className="mt-2 space-y-2">
+                    {question.type === "mcq" ? (
+                      <ol className="list-decimal list-inside space-y-1 text-sm">
+                        {parseOptions(question.options).map((opt, i) => {
+                          const isCorrect = String(i) === String(question.correctOption);
+                          return (
+                            <li key={i} className={isCorrect ? "font-semibold text-emerald-700" : ""}>
+                              {opt}{isCorrect ? " ✓ correct" : ""}
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    ) : (
+                      <div className="text-sm">
+                        <p className="font-medium text-slate-900">Answer</p>
+                        <p className="whitespace-pre-wrap leading-relaxed">
+                          {question.modelAnswer || "—"}
+                        </p>
+                        {question.explanation ? (
+                          <p className="mt-1 text-slate-500">{question.explanation}</p>
+                        ) : null}
+                      </div>
+                    )}
+                  </div>
+                </details>
 
                 <div className="flex flex-wrap items-center gap-2 mb-3">
                   <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium ${isVerified ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>

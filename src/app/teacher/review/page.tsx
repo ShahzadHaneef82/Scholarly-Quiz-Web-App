@@ -230,10 +230,8 @@ export default async function TeacherReviewPage({
                     </div>
                   )}
                   {question.type === "mcq"
-                    ? parseOptions(question.optionsUrdu).length > 0
-                    : Boolean(question.modelAnswerUrdu) ? (
-                      <div className="border-t border-slate-200 pt-2">
-                        {question.type === "mcq" ? (
+                    ? parseOptions(question.optionsUrdu).length > 0 && (
+                        <div className="border-t border-slate-200 pt-2">
                           <ol className="list-decimal list-inside space-y-1 text-[0.95rem]">
                             {parseOptions(question.optionsUrdu).map((opt, i) => {
                               const isCorrect = String(i) === String(question.correctOption);
@@ -249,7 +247,10 @@ export default async function TeacherReviewPage({
                               );
                             })}
                           </ol>
-                        ) : (
+                        </div>
+                      )
+                    : Boolean(question.modelAnswerUrdu) && (
+                        <div className="border-t border-slate-200 pt-2">
                           <div className="text-[0.95rem]">
                             <p className="font-medium text-slate-900">جواب</p>
                             <p className="urdu urdu-block whitespace-pre-wrap leading-relaxed" dir="rtl" lang="ur">
@@ -261,9 +262,8 @@ export default async function TeacherReviewPage({
                               </p>
                             ) : null}
                           </div>
-                        )}
-                      </div>
-                    ) : null}
+                        </div>
+                      )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 mb-3">

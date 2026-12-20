@@ -177,7 +177,7 @@ export default async function TeacherReviewPage({
       ) : null}
 
       {/* Desktop: table view */}
-      <div className="hidden sm:block">
+      <div className="hidden md:block">
         <div className="table-wrap">
           <table className="table">
             <thead>
@@ -272,7 +272,7 @@ export default async function TeacherReviewPage({
       </div>
 
       {/* Mobile: question-by-question card list */}
-      <div className="block sm:hidden space-y-3">
+      <div className="block md:hidden space-y-3">
         {questions.map((question) => {
           const isDuplicate = duplicateIds.has(question.id);
           const isVerified = Boolean(question.verified);

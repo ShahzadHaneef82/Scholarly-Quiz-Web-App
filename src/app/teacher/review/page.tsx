@@ -6,6 +6,7 @@ import { requireTeacher } from "@/lib/auth";
 import { BilingualText } from "@/components/bilingual-text";
 import { DifficultyBadge, PageHeader, TypeBadge } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/submit-button";
+import { TeacherReviewFilters } from "./filters";
 
 type Search = {
   subjectId?: string;
@@ -120,6 +121,13 @@ export default async function TeacherReviewPage({
           </div>
         </div>
       ) : null}
+
+      <TeacherReviewFilters
+        subjects={accessibleSubjects}
+        subjectId={params.subjectId ?? undefined}
+        chapterId={params.chapterId ?? undefined}
+        topicId={params.topicId ?? undefined}
+      />
 
       <div className="mb-5 card p-4">
         <h2 className="mb-3 text-sm font-semibold text-slate-900">

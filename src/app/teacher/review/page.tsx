@@ -238,7 +238,12 @@ export default async function TeacherReviewPage({
                             {parseOptions(question.optionsUrdu).map((opt, i) => {
                               const isCorrect = String(i) === String(question.correctOption);
                               return (
-                                <li key={i} className={isCorrect ? "font-semibold text-emerald-700" : ""}>
+                                <li
+                                  key={i}
+                                  className={`urdu urdu-block ${isCorrect ? "font-semibold text-emerald-700" : ""}`}
+                                  dir="rtl"
+                                  lang="ur"
+                                >
                                   {opt}{isCorrect ? " ✓ correct" : ""}
                                 </li>
                               );
@@ -247,11 +252,13 @@ export default async function TeacherReviewPage({
                         ) : (
                           <div className="text-[0.95rem]">
                             <p className="font-medium text-slate-900">جواب</p>
-                            <p className="whitespace-pre-wrap leading-relaxed">
+                            <p className="urdu urdu-block whitespace-pre-wrap leading-relaxed" dir="rtl" lang="ur">
                               {question.modelAnswerUrdu || "—"}
                             </p>
                             {question.explanationUrdu ? (
-                              <p className="mt-1 text-slate-500">{question.explanationUrdu}</p>
+                              <p className="urdu mt-1 text-slate-500" dir="rtl" lang="ur">
+                                {question.explanationUrdu}
+                              </p>
                             ) : null}
                           </div>
                         )}

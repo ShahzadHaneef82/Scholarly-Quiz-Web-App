@@ -10,6 +10,8 @@ type Subject = {
   chapters: Chapter[];
 };
 
+const FILTER_PARAMS = ["subjectId", "chapterId", "topicId", "type", "difficulty", "q"] as const;
+
 export function TeacherReviewFilters({
   subjects,
   subjectId,
@@ -24,91 +26,129 @@ export function TeacherReviewFilters({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const chapters =
-    subjectId && subjects.find((s) => s.id === subjectId)
-      ? subjects.find((s) => s.id === subjectId)!.chapters
-      : [];
-  const topics =
-    chapterId && chapters.find((c) => c.id === chapterId)
-      ? chapters.find((c) => c.id === chapterId)!.topics
-      : [];
+  const selectedSubject = subjectId ? subjects.find((s) => s.id === subjectId) : undefined;
+  const chapters = selectedSubject?.chapters ?? [];
+  const selectedChapter = chapterId ? chapters.find((c) => c.id === chapterId) : undefined;
+  const topics = selectedChapter?.topics ?? [];
 
-  const push = (updates: Record<string, string>, removals: string[]) => {
+  const activeCount =
+    FILTER_PARAMS.filter((key) => searchParams.get(key)).length;
+
+  const apply = (updates: Record<string, string>, removals: string[]) => {
     const params = new URLSearchParams(searchParams.toString());
-    for (const [k, v] of Object.entries(updates)) params.set(k, v);
-    for (const k of removals) params.delete(k);
-    router.push(`?${params.toString()}`);
+    for (const [key, value] of Object.entries(updates)) params.set(key, value);
+    for (const key of removals) params.delete(key);
+    const query = params.toString();
+    router.push(query ? `?${query}` : "/teacher/review");
+  };
+
+  const setSubject = (id: string) => {
+    if (id) apply({ subjectId: id }, ["chapterId", "topicId"]);
+    else apply({}, ["subjectId", "chapterId", "topicId"]);
+  };
+
+  const setChapter = (id: string) => {
+    if (id) apply({ chapterId: id }, ["topicId"]);
+    else apply({}, ["chapterId", "topicId"]);
+  };
+
+  const setTopic = (id: string) => {
+    if (id) apply({ topicId: id }, []);
+    else apply({}, ["topicId"]);
+  };
+
+  const clear = () => {
+    router.push("/teacher/review");
   };
 
   return (
-    <form className="flex flex-wrap gap-3 items-end mb-6 p-3 rounded border border-slate-200 bg-slate-50">
-      <label className="text-xs font-semibold text-slate-500 uppercase block">
-        Subject
-      </label>
-      <select
-        value={subjectId ?? ""}
-        onChange={(e) => {
-          const id = e.target.value;
-          if (id) push({ subjectId: id }, ["chapterId", "topicId"]);
-          else push({}, ["subjectId", "chapterId", "topicId"]);
-        }}
-        className="select w-full min-w-[150px] max-w-md"
-      >
-        <option value="">All subjects</option>
-        {subjects.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name} — {s.class.name}{s.class.section ? ` (${s.class.section})` : ""}
-          </option>
-        ))}
-      </select>
+    <div className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div>
+          <label
+            htmlFor="filter-subject"
+            className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+          >
+            Subject
+          </label>
+          <select
+            id="filter-subject"
+            value={subjectId ?? ""}
+            onChange={(event) => setSubject(event.target.value)}
+            className="select w-full"
+          >
+            <option value="">All subjects</option>
+            {subjects.map((subject) => (
+              <option key={subject.id} value={subject.id}>
+                {subject.name} — {subject.class.name}
+                {subject.class.section ? ` (${subject.class.section})` : ""}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <label className="text-xs font-semibold text-slate-500 uppercase block">
-        Chapter
-      </label>
-      <select
-        value={chapterId ?? ""}
-        onChange={(e) => {
-          const id = e.target.value;
-          if (id) push({ chapterId: id }, ["topicId"]);
-          else push({}, ["chapterId", "topicId"]);
-        }}
-        className="select w-full min-w-[150px] max-w-md"
-        disabled={!subjectId}
-      >
-        <option value="">All chapters</option>
-        {chapters.map((c) => (
-          <option key={c.id} value={c.id}>{c.name}</option>
-        ))}
-      </select>
+        <div>
+          <label
+            htmlFor="filter-chapter"
+            className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+          >
+            Chapter
+          </label>
+          <select
+            id="filter-chapter"
+            value={chapterId ?? ""}
+            onChange={(event) => setChapter(event.target.value)}
+            className="select w-full"
+            disabled={!subjectId}
+          >
+            <option value="">All chapters</option>
+            {chapters.map((chapter) => (
+              <option key={chapter.id} value={chapter.id}>
+                {chapter.name}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <label className="text-xs font-semibold text-slate-500 uppercase block">
-        Topic
-      </label>
-      <select
-        value={topicId ?? ""}
-        onChange={(e) => {
-          const id = e.target.value;
-          if (id) push({ topicId: id }, []);
-          else push({}, ["topicId"]);
-        }}
-        className="select w-full min-w-[150px] max-w-md"
-        disabled={!chapterId}
-      >
-        <option value="">All topics</option>
-        {topics.map((t) => (
-          <option key={t.id} value={t.id}>{t.name}</option>
-        ))}
-      </select>
+        <div>
+          <label
+            htmlFor="filter-topic"
+            className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+          >
+            Topic
+          </label>
+          <select
+            id="filter-topic"
+            value={topicId ?? ""}
+            onChange={(event) => setTopic(event.target.value)}
+            className="select w-full"
+            disabled={!chapterId}
+          >
+            <option value="">All topics</option>
+            {topics.map((topic) => (
+              <option key={topic.id} value={topic.id}>
+                {topic.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
-      <button
-        type="button"
-        onClick={() =>
-          push({}, ["subjectId", "chapterId", "topicId"])
-        }
-        className="btn-ghost text-xs ml-auto"
-      >
-        Clear
-      </button>
-    </form>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+        <p className="text-xs text-slate-500">
+          {activeCount > 0
+            ? `${activeCount} filter${activeCount === 1 ? "" : "s"} applied`
+            : "Showing all questions"}
+        </p>
+        <button
+          type="button"
+          onClick={clear}
+          disabled={activeCount === 0}
+          className="btn-ghost !px-3 !py-1.5 text-xs"
+        >
+          Clear filters
+        </button>
+      </div>
+    </div>
   );
 }

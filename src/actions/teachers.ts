@@ -88,7 +88,7 @@ export async function createTeacher(formData: FormData) {
     );
   }
 
-  await db.user.create({
+  const user = await db.user.create({
     data: {
       name: data.name,
       email: data.email.toLowerCase(),
@@ -97,6 +97,17 @@ export async function createTeacher(formData: FormData) {
       active: true,
     },
   });
+
+  const subjectIds = formData.getAll("subjectIds").map(String);
+  if (subjectIds.length > 0) {
+    await db.teacherSubject.createMany({
+      data: subjectIds.map((subjectId) => ({
+        teacherId: user.id,
+        subjectId,
+      })),
+      skipDuplicates: true,
+    });
+  }
 
   revalidatePath("/admin/teachers");
   redirect(
@@ -228,6 +239,39 @@ export async function assignTeacherSubjects(formData: FormData) {
       "/admin/teachers",
       "success",
       "Teacher subjects updated.",
+    ),
+  );
+}
+
+export async function removeTeacherSubject(formData: FormData) {
+  await requireAdmin();
+
+  const teacherId = String(formData.get("teacherId") ?? "");
+  const subjectId = String(formData.get("subjectId") ?? "");
+
+  if (!teacherId || !subjectId) {
+    redirect("/admin/teachers?error=Invalid subject removal request.");
+  }
+
+  const teacher = await db.user.findUnique({
+    where: { id: teacherId },
+    select: { role: true },
+  });
+  if (!teacher || teacher.role !== "teacher") {
+    redirect("/admin/teachers?error=Teacher not found.");
+  }
+
+  await db.teacherSubject.deleteMany({
+    where: { teacherId, subjectId },
+  });
+
+  revalidatePath("/admin/teachers");
+  revalidatePath(`/admin/teachers/${teacherId}`);
+  redirect(
+    withMessage(
+      `/admin/teachers/${teacherId}/edit`,
+      "success",
+      "Subject removed.",
     ),
   );
 }

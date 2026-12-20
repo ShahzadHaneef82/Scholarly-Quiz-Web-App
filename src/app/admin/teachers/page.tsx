@@ -21,7 +21,7 @@ export default async function TeachersPage({
   await requireAdmin();
   const params = await searchParams;
 
-  const [teachers, subjects] = await Promise.all([
+  const [teachers] = await Promise.all([
     db.user.findMany({
       where: { role: "teacher" },
       orderBy: { name: "asc" },
@@ -30,13 +30,6 @@ export default async function TeachersPage({
           include: { subject: true },
         },
         _count: { select: { sessions: true } },
-      },
-    }),
-    db.subject.findMany({
-      orderBy: [{ class: { name: "asc" } }, { name: "asc" }],
-      include: {
-        class: true,
-        chapters: { include: { topics: true } },
       },
     }),
   ]);
@@ -177,25 +170,6 @@ export default async function TeachersPage({
           </table>
         </div>
       )}
-
-      <div className="mt-8 card p-5">
-        <h3 className="mb-3 text-sm font-semibold text-slate-900">
-          Available subjects for assignment
-        </h3>
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {subjects.map((subject) => (
-            <div
-              key={subject.id}
-              className="p-3 rounded border border-slate-200 bg-white text-sm text-slate-700"
-            >
-              <p className="font-medium text-slate-900">{subject.name}</p>
-              <p className="text-xs text-slate-500">
-                {subject.class.name}{subject.class.section ? ` — ${subject.class.section}` : ""}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
     </>
   );
 }

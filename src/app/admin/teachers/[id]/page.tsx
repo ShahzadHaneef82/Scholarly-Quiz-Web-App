@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Trash2, UserPlus } from "lucide-react";
-import { assignTeacherSubjects, updateTeacher, deleteTeacher } from "@/actions/teachers";
+import { assignTeacherSubjects, removeTeacherSubject, updateTeacher, deleteTeacher } from "@/actions/teachers";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { Alert, PageHeader } from "@/components/ui";
@@ -183,11 +183,11 @@ export default async function TeacherEditPage({
                   <span className="text-sm text-slate-700">
                     {ts.subject.name}
                   </span>
-                  <form action={assignTeacherSubjects} method="post">
+                  <form action={removeTeacherSubject} method="post">
                     <input type="hidden" name="teacherId" value={teacher!.id} />
                     <input
                       type="hidden"
-                      name="subjectIds"
+                      name="subjectId"
                       value={ts.subjectId}
                     />
                     <button type="submit" className="!px-2 !py-1 text-red-600 hover:!bg-red-50">

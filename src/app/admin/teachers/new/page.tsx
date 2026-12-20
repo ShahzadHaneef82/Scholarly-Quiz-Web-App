@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, UserPlus } from "lucide-react";
 import { createTeacher } from "@/actions/teachers";
+import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { Alert, PageHeader } from "@/components/ui";
 
@@ -16,6 +17,11 @@ export default async function NewTeacherPage({
 }) {
   await requireAdmin();
   const query = await searchParams;
+
+  const subjects = await db.subject.findMany({
+    orderBy: [{ class: { name: "asc" } }, { name: "asc" }],
+    include: { class: true },
+  });
 
   return (
     <>
@@ -72,9 +78,47 @@ export default async function NewTeacherPage({
             required
           />
         </div>
-        <p className="text-xs text-slate-400">
-          Subjects can be assigned after the account is created.
-        </p>
+
+        <div className="space-y-3">
+          <label className="block text-xs font-semibold text-slate-500 uppercase">
+            Assign subjects
+          </label>
+          <p className="text-xs text-slate-400">
+            Teachers can review and verify questions only for assigned subjects.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 max-h-60 overflow-y-auto p-2 rounded border border-slate-200 bg-slate-50">
+            {subjects.map((subject) => {
+              const classLabel = subject.class.section
+                ? `${subject.class.name} — ${subject.class.section}`
+                : subject.class.name;
+              return (
+                <label
+                  key={subject.id}
+                  className="flex items-center gap-2 p-2 rounded border border-slate-200 hover:bg-white cursor-pointer"
+                >
+                  <input
+                    name="subjectIds"
+                    type="checkbox"
+                    value={subject.id}
+                    className="checkbox shrink-0"
+                  />
+                  <span className="text-sm text-slate-700">
+                    {subject.name}
+                  </span>
+                  <span className="ml-auto text-[10px] text-slate-400">
+                    {classLabel}
+                  </span>
+                </label>
+              );
+            })}
+            {subjects.length === 0 && (
+              <p className="text-xs text-slate-400 italic col-span-full">
+                No subjects available.
+              </p>
+            )}
+          </div>
+        </div>
+
         <button type="submit" className="btn-primary w-full mt-4">
           <UserPlus className="h-4 w-4 mr-2" /> Create teacher account
         </button>

@@ -147,16 +147,34 @@ export default function TeacherEditQuestionForm({
             </div>
             {type === "mcq" && (
               <div className="mt-4">
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">
-                  Options
-                </label>
+                <div className="mb-2 flex items-center justify-between">
+                  <label className="text-xs font-semibold text-slate-500 uppercase">
+                    Options
+                  </label>
+                  <span className="text-xs text-slate-400">
+                    Select the correct one
+                  </span>
+                </div>
                 <div className="space-y-2">
                   {options.map((option, index) => {
                     const letter = String.fromCharCode(65 + index);
                     return (
                       <div key={index} className="flex items-start gap-2">
-                        <label className="mt-1 shrink-0">
-                          {letter}.
+                        <label
+                          className={`mt-1 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border text-xs font-bold transition ${
+                            correctOption === String(index)
+                              ? "border-emerald-500 bg-emerald-500 text-white"
+                              : "border-slate-300 text-slate-400 hover:border-emerald-400"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="correct-option-ui"
+                            className="sr-only"
+                            checked={correctOption === String(index)}
+                            onChange={() => setCorrectOption(String(index))}
+                          />
+                          {letter}
                         </label>
                         <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
                           <input
@@ -167,7 +185,7 @@ export default function TeacherEditQuestionForm({
                               setOptions(next);
                             }}
                             className="input"
-                            placeholder={`Option ${letter}`}
+                            placeholder={`Option ${letter} — English`}
                           />
                           <input
                             value={optionsUrdu[index] ?? ""}
@@ -179,7 +197,7 @@ export default function TeacherEditQuestionForm({
                             dir="rtl"
                             lang="ur"
                             className="input urdu"
-                            placeholder={`Option ${letter} — Urdu`}
+                            placeholder={`Option ${letter} — Urdu (optional)`}
                           />
                         </div>
                         <button
@@ -222,6 +240,10 @@ export default function TeacherEditQuestionForm({
                     {options.length}/6 options
                   </span>
                 </div>
+                <p className="hint mt-3">
+                  Each option needs text in English or Urdu. The selected option is
+                  the correct answer; students see options in this order.
+                </p>
               </div>
             )}
             {type !== "mcq" && (

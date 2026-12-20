@@ -34,8 +34,8 @@ export function BilingualText({
       {secondary ? (
         <span
           className={[
-            "urdu urdu-block",
-            clamp ? "line-clamp-2" : "block",
+            "urdu urdu-block block",
+            clamp ? "line-clamp-2" : "",
             primary ? "mt-1.5" : "",
           ]
             .filter(Boolean)

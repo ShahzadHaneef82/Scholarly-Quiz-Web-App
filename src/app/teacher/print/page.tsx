@@ -525,49 +525,38 @@ export default async function TeacherPrintPage({
                             </div>
 
                             {question.type === "mcq" ? (
-                              <ol className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
-                                {question.options.map((option, optionIndex) => {
-                                  const hasUrduOption = Boolean(
-                                    optionsUrdu?.[optionIndex]?.trim(),
-                                  );
-                                  return (
-                                    <li
-                                      key={optionIndex}
-                                      className={`flex items-start gap-2 text-sm leading-6 text-slate-800 ${
-                                        hasUrduOption
-                                          ? "flex-col items-end text-right"
-                                          : ""
-                                      }`}
-                                    >
-                                      <span className="w-4 shrink-0 font-semibold">
-                                        {String.fromCharCode(65 + optionIndex)}.
-                                      </span>
-                                      <span className="min-w-0 flex-1">
-                                        {localizedText(
-                                          option,
-                                          optionsUrdu?.[optionIndex],
-                                          language,
-                                        )}
-                                      </span>
-                                    </li>
-                                  );
-                                })}
-                              </ol>
-                            ) : (
-                              <div className="mt-3 space-y-3">
-                                {Array.from({
-                                  length: question.type === "long" ? 6 : 3,
-                                }).map((_, lineIndex) => (
-                                  <div
-                                    key={lineIndex}
-                                    className="h-6 border-b border-slate-300"
-                                  />
-                                ))}
-                              </div>
-                            )}
+                                <ol className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                                  {question.options.map((option, optionIndex) => {
+                                    const hasUrduOption = Boolean(
+                                      optionsUrdu?.[optionIndex]?.trim(),
+                                    );
+                                    return (
+                                      <li
+                                        key={optionIndex}
+                                        className={`flex items-start gap-2 text-sm leading-6 text-slate-800 ${
+                                          hasUrduOption
+                                            ? "flex-col items-end text-right"
+                                            : ""
+                                        }`}
+                                      >
+                                        <span className="w-4 shrink-0 font-semibold">
+                                          {String.fromCharCode(65 + optionIndex)}.
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                          {localizedText(
+                                            option,
+                                            optionsUrdu?.[optionIndex],
+                                            language,
+                                          )}
+                                        </span>
+                                      </li>
+                                    );
+                                  })}
+                                </ol>
+                              ) : null}
+                            </div>
                           </div>
-                        </div>
-                      </li>
+                        </li>
                     );
                   })}
                 </ol>

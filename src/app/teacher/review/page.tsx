@@ -277,66 +277,63 @@ export default async function TeacherReviewPage({
           const isDuplicate = duplicateIds.has(question.id);
           const isVerified = Boolean(question.verified);
           return (
-            <div
-              key={question.id}
-              className="card p-4 border border-slate-200"
-            >
-              <div className="flex items-start justify-between gap-3 mb-2">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-slate-900 leading-relaxed">
-                    <BilingualText clamp text={question.prompt} urdu={question.promptUrdu} />
-                  </p>
-                  <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">
-                    {question.topic.chapter.subject.class.name} ·
-                    {question.topic.chapter.subject.name} ·
-                    {question.topic.chapter.name} ·
-                    {question.topic.name}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1 text-xs">
-                  <TypeBadge type={question.type} />
-                  <DifficultyBadge difficulty={question.difficulty} />
-                </div>
+            <div key={question.id} className="card p-4 border border-slate-200">
+              <div className="mb-3">
+                <p className="font-medium text-slate-900 leading-relaxed">
+                  <BilingualText
+                    clamp
+                    text={question.prompt}
+                    urdu={question.promptUrdu}
+                  />
+                </p>
+                <p className="mt-2 text-xs text-slate-500 leading-relaxed">
+                  {question.topic.chapter.subject.class.name} ·
+                  {question.topic.chapter.subject.name} ·
+                  {question.topic.chapter.name} ·
+                  {question.topic.name}
+                </p>
               </div>
 
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${isVerified ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium ${isVerified ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
                   {isVerified ? "✓ Verified" : "○ Pending"}
                 </span>
                 {isDuplicate ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-700">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium bg-amber-50 text-amber-700">
                     ⚠ Same topic
                   </span>
                 ) : null}
+                <TypeBadge type={question.type} />
+                <DifficultyBadge difficulty={question.difficulty} />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-2">
                 <form action={verifyQuestion}>
                   <input type="hidden" name="questionId" value={question.id} />
                   <input type="hidden" name="verified" value={String(!isVerified)} />
                   <button
                     type="submit"
-                    className={`w-full btn-ghost text-xs ${isVerified ? "text-slate-500 hover:text-emerald-600" : "text-emerald-600 hover:bg-emerald-50"}`}
+                    className={`w-full btn-ghost text-xs font-medium justify-center ${isVerified ? "text-slate-500 hover:text-emerald-600 hover:bg-emerald-50" : "text-emerald-600 hover:bg-emerald-50 border border-emerald-200"}`}
                   >
                     {isVerified ? "Unverify" : "Verify"}
                   </button>
                 </form>
                 <Link
                   href={`/teacher/review/${question.id}/edit`}
-                  className="w-full btn-ghost text-xs text-center"
+                  className="w-full btn-ghost text-xs font-medium justify-center text-slate-600 hover:bg-slate-50"
                 >
-                  Edit
+                  Edit question
                 </Link>
+                <form action={teacherDeleteQuestion.bind(null, question.id)}>
+                  <ConfirmSubmit
+                    message="Delete this question? This cannot be undone."
+                    variant="ghost"
+                    className="w-full !px-3 !py-2 text-xs font-medium text-red-600 hover:bg-red-50 border border-red-100 justify-center"
+                  >
+                    <span className="text-[10px]">Delete</span>
+                  </ConfirmSubmit>
+                </form>
               </div>
-              <form action={teacherDeleteQuestion.bind(null, question.id)}>
-                <ConfirmSubmit
-                  message="Delete this question? This cannot be undone."
-                  variant="ghost"
-                  className="w-full !px-2 !py-1.5 text-xs text-red-600 hover:!bg-red-50 mt-2"
-                >
-                  <span className="text-[10px]">Delete</span>
-                </ConfirmSubmit>
-              </form>
             </div>
           );
         })}

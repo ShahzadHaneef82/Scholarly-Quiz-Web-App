@@ -6,6 +6,7 @@ import { requireTeacher } from "@/lib/auth";
 import { BilingualText } from "@/components/bilingual-text";
 import { DifficultyBadge, PageHeader, TypeBadge } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/submit-button";
+import { MathText } from "@/components/math-text";
 import { parseOptions } from "@/lib/format";
 import { TeacherReviewFilters } from "./filters";
 
@@ -213,7 +214,8 @@ export default async function TeacherReviewPage({
                         const isCorrect = String(i) === String(question.correctOption);
                         return (
                           <li key={i} className={isCorrect ? "font-semibold text-emerald-700" : ""}>
-                            {opt}{isCorrect ? " ✓ correct" : ""}
+                            <MathText text={opt} />
+                            {isCorrect ? " ✓ correct" : ""}
                           </li>
                         );
                       })}
@@ -221,11 +223,9 @@ export default async function TeacherReviewPage({
                   ) : (
                     <div className="text-[0.95rem]">
                       <p className="font-medium text-slate-900">Answer</p>
-                      <p className="whitespace-pre-wrap leading-relaxed">
-                        {question.modelAnswer || "—"}
-                      </p>
+                      <MathText text={question.modelAnswer || "—"} />
                       {question.explanation ? (
-                        <p className="mt-1 text-slate-500">{question.explanation}</p>
+                        <p className="mt-1 text-slate-500"><MathText text={question.explanation} /></p>
                       ) : null}
                     </div>
                   )}
@@ -242,7 +242,8 @@ export default async function TeacherReviewPage({
                                   dir="rtl"
                                   lang="ur"
                                 >
-                                  {opt}{isCorrect ? " ✓ correct" : ""}
+                                  <MathText text={opt} className="urdu urdu-block" />
+                                  {isCorrect ? " ✓ correct" : ""}
                                 </li>
                               );
                             })}
@@ -253,12 +254,10 @@ export default async function TeacherReviewPage({
                         <div className="border-t border-slate-200 pt-2">
                           <div className="text-[0.95rem]">
                             <p className="font-medium text-slate-900">جواب</p>
-                            <p className="urdu urdu-block whitespace-pre-wrap leading-relaxed" dir="rtl" lang="ur">
-                              {question.modelAnswerUrdu || "—"}
-                            </p>
+                            <MathText text={question.modelAnswerUrdu || "—"} className="urdu urdu-block" />
                             {question.explanationUrdu ? (
                               <p className="urdu mt-1 text-slate-500" dir="rtl" lang="ur">
-                                {question.explanationUrdu}
+                                <MathText text={question.explanationUrdu} className="urdu" />
                               </p>
                             ) : null}
                           </div>

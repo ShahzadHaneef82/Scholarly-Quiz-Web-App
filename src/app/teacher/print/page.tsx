@@ -131,10 +131,20 @@ export default async function TeacherPrintPage({
       ? params.language
       : "bilingual";
 
-  let selectedQuestions: PaperQuestion[] = [];
-  let scopeLabel = "Selected topics";
+  const hasScope = Boolean(
+    params.subjectId || params.chapterId || params.topicId,
+  );
+  const hasCountParams =
+    params.mcqCount !== undefined ||
+    params.shortCount !== undefined ||
+    params.longCount !== undefined ||
+    params.language !== undefined;
+  const showForm = !hasScope && !hasCountParams;
 
-  if (params.subjectId || params.chapterId || params.topicId) {
+  let selectedQuestions: PaperQuestion[] = [];
+  let scopeLabel = "All assigned subjects";
+
+  if (!showForm) {
     const where = {
       topic: {
         chapter: {
@@ -210,7 +220,7 @@ export default async function TeacherPrintPage({
       foundTopic?.name ??
       foundChapter?.name ??
       foundSubject?.name ??
-      "Selected topics";
+      (hasScope ? "Selected topics" : "All assigned subjects");
   }
 
   const totalMarks = selectedQuestions.reduce(
@@ -239,13 +249,9 @@ export default async function TeacherPrintPage({
     `${formatMarks(totalMarks)} marks total`,
   ].join(" · ");
 
-  const hasScope = Boolean(
-    params.subjectId || params.chapterId || params.topicId,
-  );
-
   return (
     <>
-      {!hasScope ? (
+      {showForm ? (
         <>
           <PageHeader
             eyebrow="Printable test"

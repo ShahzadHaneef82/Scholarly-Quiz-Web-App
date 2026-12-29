@@ -31,6 +31,12 @@ const verifyQuestionSchema = z.object({
   verified: z.boolean(),
 });
 
+const updateQuestionClassificationSchema = z.object({
+  questionId: z.string().min(1),
+  difficulty: z.enum(["easy", "moderate", "difficult"]),
+  priority: z.enum(QUESTION_PRIORITY_VALUES).default("normal"),
+});
+
 const updateQuestionSchema = z.object({
   id: z.string().min(1),
   topicId: z.string().min(1, "Choose a topic."),
@@ -454,6 +460,57 @@ export async function teacherUpdateQuestion(
   redirect(
     withMessage(`/teacher/review/${data.id}/edit`, "success", "Question saved."),
   );
+}
+
+export async function teacherUpdateQuestionClassification(input: {
+  questionId: string;
+  difficulty: string;
+  priority: string;
+}): Promise<{ error?: string; success?: boolean }> {
+  await requireTeacher();
+
+  const parsed = updateQuestionClassificationSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: "Choose a valid difficulty and classification." };
+  }
+
+  const data = parsed.data;
+  const teacher = await getCurrentUserForTeacher();
+  if (!teacher) {
+    return { error: "Teacher not found." };
+  }
+
+  const question = await db.question.findUnique({
+    where: { id: data.questionId },
+    select: {
+      id: true,
+      topic: { select: { chapter: { select: { subjectId: true } } } },
+    },
+  });
+  if (!question) {
+    return { error: "Question not found." };
+  }
+
+  const hasAccess = await teacherCanAccessSubject(
+    teacher.id,
+    question.topic.chapter.subjectId,
+  );
+  if (!hasAccess) {
+    return { error: "You are not assigned to review this subject." };
+  }
+
+  await db.question.update({
+    where: { id: data.questionId },
+    data: {
+      difficulty: data.difficulty,
+      priority: data.priority,
+    },
+  });
+
+  revalidatePath("/teacher/review");
+  revalidatePath(`/teacher/review/${data.questionId}`);
+  revalidatePath(`/teacher/review/${data.questionId}/edit`);
+  return { success: true };
 }
 
 export async function teacherDeleteQuestion(questionId: string) {

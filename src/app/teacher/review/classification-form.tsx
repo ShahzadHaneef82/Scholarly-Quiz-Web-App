@@ -1,0 +1,94 @@
+"use client";
+
+import { useState, useTransition, type FormEvent } from "react";
+import { teacherUpdateQuestionClassification } from "@/actions/teachers";
+import {
+  DifficultyPicker,
+  PriorityPicker,
+} from "@/components/classification-pickers";
+
+export function ReviewClassificationForm({
+  questionId,
+  initialDifficulty,
+  initialPriority,
+}: {
+  questionId: string;
+  initialDifficulty: string;
+  initialPriority: string;
+}) {
+  const [difficulty, setDifficulty] = useState(initialDifficulty || "moderate");
+  const [priority, setPriority] = useState(initialPriority || "normal");
+  const [message, setMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage(null);
+    startTransition(async () => {
+      const result = await teacherUpdateQuestionClassification({
+        questionId,
+        difficulty,
+        priority,
+      });
+      if (result.error) {
+        setMessage({ type: "error", text: result.error });
+      } else {
+        setMessage({ type: "success", text: "Saved." });
+      }
+    });
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-wrap items-center gap-x-2 gap-y-1.5"
+    >
+      <div className="flex items-center gap-1.5">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+          Difficulty
+        </span>
+        <DifficultyPicker
+          compact
+          value={difficulty}
+          onChange={(value) => {
+            setDifficulty(value);
+            setMessage(null);
+          }}
+        />
+      </div>
+      <div className="flex items-center gap-1.5">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+          Classification
+        </span>
+        <PriorityPicker
+          compact
+          value={priority}
+          onChange={(value) => {
+            setPriority(value);
+            setMessage(null);
+          }}
+        />
+      </div>
+      <button
+        type="submit"
+        disabled={pending}
+        className="btn-primary btn-sm"
+      >
+        {pending ? "Saving…" : "Save"}
+      </button>
+      {message ? (
+        <span
+          role={message.type === "error" ? "alert" : "status"}
+          className={`text-xs font-semibold ${
+            message.type === "error" ? "text-red-600" : "text-emerald-700"
+          }`}
+        >
+          {message.text}
+        </span>
+      ) : null}
+    </form>
+  );
+}

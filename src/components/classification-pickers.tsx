@@ -12,25 +12,31 @@ function ChoiceGroup({
   value,
   options,
   onChange,
+  compact = false,
 }: {
   name: string;
   label: string;
   value: string;
   options: PickerOption[];
   onChange: (value: string) => void;
+  compact?: boolean;
 }) {
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className="grid grid-cols-3 gap-2"
+      className={`grid grid-cols-3 ${compact ? "gap-1" : "gap-2"}`}
     >
       {options.map((option) => {
         const selected = value === option.value;
         return (
           <label
             key={option.value}
-            className={`flex cursor-pointer items-center justify-center rounded-xl border px-2 py-2.5 text-center text-xs font-semibold transition focus-within:ring-2 focus-within:ring-indigo-300 sm:text-sm ${
+            className={`flex cursor-pointer items-center justify-center border text-center font-semibold transition focus-within:ring-2 focus-within:ring-indigo-300 ${
+              compact
+                ? "rounded-lg px-2 py-1 text-[11px]"
+                : "rounded-xl px-2 py-2.5 text-xs sm:text-sm"
+            } ${
               selected
                 ? option.activeClass
                 : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
@@ -91,9 +97,11 @@ const PRIORITY_OPTIONS: PickerOption[] = [
 export function DifficultyPicker({
   value,
   onChange,
+  compact = false,
 }: {
   value: string;
   onChange: (value: string) => void;
+  compact?: boolean;
 }) {
   return (
     <ChoiceGroup
@@ -102,6 +110,7 @@ export function DifficultyPicker({
       value={value}
       options={DIFFICULTY_OPTIONS}
       onChange={onChange}
+      compact={compact}
     />
   );
 }
@@ -109,9 +118,11 @@ export function DifficultyPicker({
 export function PriorityPicker({
   value,
   onChange,
+  compact = false,
 }: {
   value: string;
   onChange: (value: string) => void;
+  compact?: boolean;
 }) {
   return (
     <ChoiceGroup
@@ -120,6 +131,7 @@ export function PriorityPicker({
       value={value}
       options={PRIORITY_OPTIONS}
       onChange={onChange}
+      compact={compact}
     />
   );
 }

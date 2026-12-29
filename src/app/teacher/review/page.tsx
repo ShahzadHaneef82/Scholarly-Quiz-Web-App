@@ -4,15 +4,11 @@ import { verifyQuestion } from "@/actions/teachers";
 import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/auth";
 import { BilingualText } from "@/components/bilingual-text";
-import {
-  DifficultyBadge,
-  PageHeader,
-  PriorityBadge,
-  TypeBadge,
-} from "@/components/ui";
+import { PageHeader, TypeBadge } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/submit-button";
 import { MathText } from "@/components/math-text";
 import { parseOptions } from "@/lib/format";
+import { ReviewClassificationForm } from "./classification-form";
 import { TeacherReviewFilters } from "./filters";
 
 type Search = {
@@ -291,8 +287,11 @@ export default async function TeacherReviewPage({
                     </span>
                   ) : null}
                   <TypeBadge type={question.type} />
-                  <DifficultyBadge difficulty={question.difficulty} />
-                  <PriorityBadge priority={question.priority} />
+                  <ReviewClassificationForm
+                    questionId={question.id}
+                    initialDifficulty={question.difficulty}
+                    initialPriority={question.priority}
+                  />
                 </div>
 
                 <div className="space-y-2">

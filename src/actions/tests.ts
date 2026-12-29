@@ -370,8 +370,36 @@ export async function setNewStudentsOption(
   );
 }
 
-export async function closeTest(testId: string) {
+export async function closeTest(formData: FormData) {
   await requireAdmin();
+
+  const testId = String(formData.get("testId") ?? "");
+  const confirmation = String(formData.get("confirmation") ?? "")
+    .trim()
+    .toLowerCase();
+
+  if (!testId) redirect("/admin/tests?error=Test+not+found.");
+  if (confirmation !== "close") {
+    redirect(
+      `/admin/tests/${testId}?error=${encodeURIComponent(
+        'Type "close" to confirm closing this test.',
+      )}`,
+    );
+  }
+
+  const test = await db.test.findUnique({
+    where: { id: testId },
+    select: { status: true },
+  });
+  if (!test) redirect("/admin/tests?error=Test+not+found.");
+  if (test.status !== "published") {
+    redirect(
+      `/admin/tests/${testId}?error=${encodeURIComponent(
+        "Only published tests can be closed.",
+      )}`,
+    );
+  }
+
   await db.test.update({ where: { id: testId }, data: { status: "closed" } });
   revalidatePath("/admin/tests");
   revalidatePath(`/admin/tests/${testId}`);

@@ -12,12 +12,10 @@ import {
   Trash2,
   UserPlus,
   Users,
-  XCircle,
 } from "lucide-react";
 import {
   addNewClassStudents,
   addStudentsToTest,
-  closeTest,
   deleteTest,
   publishTest,
   setNewStudentsOption,
@@ -25,6 +23,7 @@ import {
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { BilingualText } from "@/components/bilingual-text";
+import { CloseTestDialog } from "@/components/close-test-dialog";
 import {
   Alert,
   BackLink,
@@ -198,11 +197,7 @@ export default async function TestDetailPage({
               </form>
             ) : null}
             {test.status === "published" ? (
-              <form action={closeTest.bind(null, test.id)}>
-                <SubmitButton variant="secondary" pendingText="Closing…">
-                  <XCircle className="h-4 w-4" /> Close test
-                </SubmitButton>
-              </form>
+              <CloseTestDialog testId={test.id} testTitle={test.title} />
             ) : null}
             {test.status === "draft" ? (
               <form action={deleteTest.bind(null, test.id)}>

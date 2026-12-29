@@ -5,6 +5,10 @@ import { useActionState, useMemo, useState } from "react";
 import { AlertCircle, Check, Plus, Trash2 } from "lucide-react";
 import { saveQuestion, type QuestionFormState } from "@/actions/questions";
 import { SubmitButton } from "@/components/submit-button";
+import {
+  DifficultyPicker,
+  PriorityPicker,
+} from "@/components/classification-pickers";
 import type { HierarchyClass } from "@/lib/hierarchy";
 
 export type QuestionInitial = {
@@ -23,6 +27,7 @@ export type QuestionInitial = {
   marks: number;
   difficulty: string;
   difficultyLocked: boolean;
+  priority: string;
 };
 
 const initialState: QuestionFormState = {};
@@ -78,6 +83,8 @@ export function QuestionForm({
   });
   const [correctOption, setCorrectOption] = useState(initial?.correctOption ?? "0");
   const [locked, setLocked] = useState(initial?.difficultyLocked ?? false);
+  const [difficulty, setDifficulty] = useState(initial?.difficulty ?? "moderate");
+  const [priority, setPriority] = useState(initial?.priority ?? "normal");
 
   const selectedClass = useMemo(
     () => hierarchy.find((item) => item.id === classId),
@@ -471,7 +478,7 @@ export function QuestionForm({
 
       <div className="space-y-6">
         <div className="card card-pad">
-          <h2 className="section-title">Marking & difficulty</h2>
+          <h2 className="section-title">Marking, difficulty & classification</h2>
           <div className="mt-5 space-y-4">
             <div>
               <label className="label" htmlFor="marks">Marks</label>
@@ -488,19 +495,18 @@ export function QuestionForm({
               />
             </div>
             <div>
-              <label className="label" htmlFor="difficulty">Difficulty</label>
-              <select
-                id="difficulty"
-                name="difficulty"
-                className="select"
-                defaultValue={initial?.difficulty ?? "moderate"}
-              >
-                <option value="easy">Easy</option>
-                <option value="moderate">Moderate</option>
-                <option value="difficult">Difficult</option>
-              </select>
+              <span className="label">Difficulty</span>
+              <DifficultyPicker value={difficulty} onChange={setDifficulty} />
               <p className="hint">
                 This is the starting rating. It can adapt after 5 graded attempts.
+              </p>
+            </div>
+            <div>
+              <span className="label">Classification</span>
+              <PriorityPicker value={priority} onChange={setPriority} />
+              <p className="hint">
+                Classify the question as Board, Important, or Normal. New
+                questions default to Normal.
               </p>
             </div>
 

@@ -10,6 +10,7 @@ import {
   BackLink,
   DifficultyBadge,
   PageHeader,
+  PriorityBadge,
   TypeBadge,
 } from "@/components/ui";
 import { formatDateTime, formatPercent, parseOptions } from "@/lib/format";
@@ -60,9 +61,10 @@ export default async function EditQuestionPage({
         title="Edit question"
         description={`${question.topic.chapter.subject.class.name} · ${question.topic.chapter.subject.name} · ${question.topic.chapter.name} · ${question.topic.name}`}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <TypeBadge type={question.type} />
             <DifficultyBadge difficulty={question.difficulty} />
+            <PriorityBadge priority={question.priority} />
             {question.difficultyLocked ? (
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
                 <LockKeyhole className="h-3.5 w-3.5" /> Locked
@@ -147,6 +149,7 @@ export default async function EditQuestionPage({
           marks: question.marks,
           difficulty: question.difficulty,
           difficultyLocked: question.difficultyLocked,
+          priority: question.priority,
         }}
       />
 

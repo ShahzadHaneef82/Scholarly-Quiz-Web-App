@@ -116,6 +116,7 @@ model Question {
   difficulty       String  @default("moderate") // easy | moderate | difficult
   difficultyLocked Boolean @default(false)
   difficultySource String  @default("admin") // admin | auto
+  priority         String  @default("normal") // board | important | normal
   attemptCount     Int     @default(0)
   signalSum        Float   @default(0)
   correctCount     Int     @default(0)
@@ -138,6 +139,7 @@ model Question {
   @@index([topicId])
   @@index([type])
   @@index([difficulty])
+  @@index([priority])
 }
 
 model QuestionDifficultyHistory {

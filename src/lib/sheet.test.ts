@@ -7,6 +7,7 @@ import {
   parseLockCell,
   parseMarksCell,
   parseOptionIndex,
+  parsePriorityCell,
   parseQuestionTypeCell,
   parseSheet,
 } from "./sheet";
@@ -127,6 +128,15 @@ describe("sheet value parsers", () => {
     expect(parseMarksCell("not a number")).toBeNull();
   });
 
+  it("normalizes question classifications", () => {
+    expect(parsePriorityCell("")).toBe("normal");
+    expect(parsePriorityCell("Board")).toBe("board");
+    expect(parsePriorityCell("Important")).toBe("important");
+    expect(parsePriorityCell("Normal")).toBe("normal");
+    expect(parsePriorityCell("Regular")).toBe("normal");
+    expect(parsePriorityCell("unclassified")).toBeNull();
+  });
+
   it("matches correct options by letter, number or exact text", () => {
     const options = ["5", "6", "7", "8"];
 
@@ -172,6 +182,7 @@ describe("downloadable templates", () => {
 
     expect(sheet.rows).toHaveLength(7);
     expect(sheet.headers).toContain("question_urdu");
+    expect(sheet.headers).toContain("priority");
     expect(sheet.rows[0].values).toMatchObject({
       type: "mcq",
       option_a: "5",
@@ -179,10 +190,13 @@ describe("downloadable templates", () => {
       option_c: "7",
       option_d: "8",
       correct_option: "C",
+      priority: "board",
       model_answer: "",
       question_urdu: "x + 5 = 12 کو حل کریں۔",
       explanation_urdu: "پانچ دونوں طرف سے نکالیں۔",
     });
+    expect(sheet.rows[1].values.priority).toBe("important");
+    expect(sheet.rows[2].values.priority).toBe("normal");
     expect(sheet.rows[1].values.explanation).toBe(
       "Add 7 to both sides, then divide by 3.",
     );

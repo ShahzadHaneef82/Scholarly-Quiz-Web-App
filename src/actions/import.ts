@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import type { Difficulty, QuestionType } from "@/lib/difficulty";
 import { TYPE_LABELS } from "@/lib/format";
+import type { QuestionPriority } from "@/lib/question-priority";
 import {
   SheetError,
   cleanCell,
@@ -13,6 +14,7 @@ import {
   parseLockCell,
   parseMarksCell,
   parseOptionIndex,
+  parsePriorityCell,
   parseQuestionTypeCell,
   parseSheet,
   type ParsedSheet,
@@ -98,6 +100,7 @@ type QuestionDraft = {
   explanationUrdu: string | null;
   marks: number;
   difficulty: Difficulty;
+  priority: QuestionPriority;
   difficultyLocked: boolean;
   duplicateKey: string;
 };
@@ -596,6 +599,7 @@ function readQuestionDrafts(sheet: ParsedSheet, classes: ClassNode[]) {
     const type = parseQuestionTypeCell(rawType);
     const marks = parseMarksCell(row.values.marks ?? "");
     const difficulty = parseDifficultyCell(row.values.difficulty ?? "");
+    const priority = parsePriorityCell(row.values.priority ?? "");
     const difficultyLocked = parseLockCell(row.values.lock_difficulty ?? "");
     const messages: string[] = [];
 
@@ -621,6 +625,9 @@ function readQuestionDrafts(sheet: ParsedSheet, classes: ClassNode[]) {
     }
     if (difficulty == null) {
       messages.push("Difficulty must be easy, moderate, or difficult.");
+    }
+    if (priority == null) {
+      messages.push("Classification must be board, important, or normal.");
     }
     if (difficultyLocked == null) {
       messages.push("Lock difficulty must be yes or no.");
@@ -742,7 +749,14 @@ function readQuestionDrafts(sheet: ParsedSheet, classes: ClassNode[]) {
       continue;
     }
 
-    if (!type || !topicId || marks == null || !difficulty || difficultyLocked == null) {
+    if (
+      !type ||
+      !topicId ||
+      marks == null ||
+      !difficulty ||
+      !priority ||
+      difficultyLocked == null
+    ) {
       issues.push({
         row: row.rowNumber,
         message: "This row could not be read. Check the values and try again.",
@@ -772,6 +786,7 @@ function readQuestionDrafts(sheet: ParsedSheet, classes: ClassNode[]) {
       explanationUrdu,
       marks,
       difficulty,
+      priority,
       difficultyLocked,
       duplicateKey: `${topicId}|${cleanCell(prompt || promptUrdu).toLowerCase()}`,
     };
@@ -898,6 +913,7 @@ export async function importQuestionSheet(
         explanationUrdu: draft.explanationUrdu,
         marks: draft.marks,
         difficulty: draft.difficulty,
+        priority: draft.priority,
         difficultyLocked: draft.difficultyLocked,
         difficultySource: "admin",
         createdById: admin.id,

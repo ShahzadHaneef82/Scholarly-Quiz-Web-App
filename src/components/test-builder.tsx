@@ -35,7 +35,11 @@ import {
   type TypeCounts,
 } from "@/lib/selection";
 import type { HierarchyClass } from "@/lib/hierarchy";
-import { DifficultyBadge, TypeBadge } from "@/components/ui";
+import {
+  DifficultyBadge,
+  PriorityBadge,
+  TypeBadge,
+} from "@/components/ui";
 import { formatMarks } from "@/lib/format";
 import {
   includesNewStudents,
@@ -50,6 +54,7 @@ export type BuilderQuestion = {
   promptHtml: string;
   type: string;
   difficulty: string;
+  priority: string;
   marks: number;
   classId: string;
   className: string;
@@ -128,6 +133,7 @@ export function TestBuilder({
   const [manualSearch, setManualSearch] = useState("");
   const [manualType, setManualType] = useState("");
   const [manualDifficulty, setManualDifficulty] = useState("");
+  const [manualPriority, setManualPriority] = useState("");
   const [localError, setLocalError] = useState("");
 
   const selectedClass = hierarchy.find((item) => item.id === classId);
@@ -234,6 +240,7 @@ export function TestBuilder({
       if (selectedIds.has(question.id)) return false;
       if (manualType && question.type !== manualType) return false;
       if (manualDifficulty && question.difficulty !== manualDifficulty) return false;
+      if (manualPriority && question.priority !== manualPriority) return false;
       if (manualSearch) {
         const needle = manualSearch.toLowerCase();
         const matches =
@@ -243,7 +250,14 @@ export function TestBuilder({
       }
       return true;
     });
-  }, [scopedQuestions, selected, manualType, manualDifficulty, manualSearch]);
+  }, [
+    scopedQuestions,
+    selected,
+    manualType,
+    manualDifficulty,
+    manualPriority,
+    manualSearch,
+  ]);
 
   const totalMarks = selected.reduce((sum, question) => sum + question.marks, 0);
   const selectedByDifficulty = DIFFICULTIES.reduce(
@@ -1034,6 +1048,16 @@ export function TestBuilder({
                   <option value="moderate">Moderate</option>
                   <option value="difficult">Difficult</option>
                 </select>
+                <select
+                  className="select sm:w-40"
+                  value={manualPriority}
+                  onChange={(event) => setManualPriority(event.target.value)}
+                >
+                  <option value="">All classifications</option>
+                  <option value="board">Board</option>
+                  <option value="important">Important</option>
+                  <option value="normal">Normal</option>
+                </select>
               </div>
 
               <div className="mt-3 max-h-80 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/60 p-2">
@@ -1059,6 +1083,7 @@ export function TestBuilder({
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           <TypeBadge type={question.type} />
                           <DifficultyBadge difficulty={question.difficulty} />
+                          <PriorityBadge priority={question.priority} />
                         </div>
                       </div>
                       <button
@@ -1117,6 +1142,7 @@ export function TestBuilder({
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <TypeBadge type={question.type} />
                       <DifficultyBadge difficulty={question.difficulty} />
+                      <PriorityBadge priority={question.priority} />
                       <span className="text-[11px] text-slate-400">
                         {question.marks} marks
                       </span>

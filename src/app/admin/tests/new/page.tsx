@@ -42,6 +42,7 @@ export default async function NewTestPage() {
     }),
     type: question.type,
     difficulty: question.difficulty,
+    priority: question.priority,
     marks: question.marks,
     classId: question.topic.chapter.subject.classId,
     className: question.topic.chapter.subject.class.name,

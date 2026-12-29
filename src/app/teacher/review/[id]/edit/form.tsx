@@ -3,7 +3,16 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { teacherUpdateQuestion, verifyQuestion } from "@/actions/teachers";
-import { DifficultyBadge, PageHeader, TypeBadge } from "@/components/ui";
+import {
+  DifficultyPicker,
+  PriorityPicker,
+} from "@/components/classification-pickers";
+import {
+  DifficultyBadge,
+  PageHeader,
+  PriorityBadge,
+  TypeBadge,
+} from "@/components/ui";
 
 type QuestionInitial = {
   id: string;
@@ -21,6 +30,7 @@ type QuestionInitial = {
   marks: number;
   difficulty: string;
   difficultyLocked: boolean;
+  priority: string;
   verified: boolean;
 };
 
@@ -50,6 +60,10 @@ export default function TeacherEditQuestionForm({
     initial.correctOption ?? "0",
   );
   const [locked, setLocked] = useState(initial.difficultyLocked);
+  const [difficulty, setDifficulty] = useState(
+    initial.difficulty || "moderate",
+  );
+  const [priority, setPriority] = useState(initial.priority || "normal");
   const [type] = useState(initial.type);
 
   return (
@@ -66,9 +80,10 @@ export default function TeacherEditQuestionForm({
         title="Edit question"
         description={subjectPath}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <TypeBadge type={type} />
-            <DifficultyBadge difficulty={initial.difficulty} />
+            <DifficultyBadge difficulty={difficulty} />
+            <PriorityBadge priority={priority} />
             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${
               isVerified
                 ? "bg-emerald-50 text-emerald-700"
@@ -299,9 +314,9 @@ export default function TeacherEditQuestionForm({
 
         <div className="card p-5">
           <h2 className="mb-3 text-sm font-semibold text-slate-900 uppercase tracking-wider">
-            Marks & difficulty
+            Marks, difficulty & classification
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-500 uppercase">
                 Marks
@@ -313,36 +328,34 @@ export default function TeacherEditQuestionForm({
                 max="100"
                 step="0.5"
                 defaultValue={initial.marks}
-                className="input w-full"
+                className="input w-full sm:max-w-36"
                 required
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-500 uppercase">
+              <span className="block text-xs font-semibold text-slate-500 uppercase mb-2">
                 Difficulty
-              </label>
-              <select
-                name="difficulty"
-                className="select w-full"
-                defaultValue={initial.difficulty}
-              >
-                <option value="easy">Easy</option>
-                <option value="moderate">Moderate</option>
-                <option value="difficult">Difficult</option>
-              </select>
+              </span>
+              <DifficultyPicker value={difficulty} onChange={setDifficulty} />
             </div>
-          </div>
-          <div className="mt-4">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                name="difficultyLocked"
-                type="checkbox"
-                checked={locked}
-                onChange={(event) => setLocked(event.target.checked)}
-                className="checkbox"
-              />
-              Lock difficulty rating
-            </label>
+            <div>
+              <span className="block text-xs font-semibold text-slate-500 uppercase mb-2">
+                Classification
+              </span>
+              <PriorityPicker value={priority} onChange={setPriority} />
+            </div>
+            <div>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  name="difficultyLocked"
+                  type="checkbox"
+                  checked={locked}
+                  onChange={(event) => setLocked(event.target.checked)}
+                  className="checkbox"
+                />
+                Lock difficulty rating
+              </label>
+            </div>
           </div>
         </div>
 

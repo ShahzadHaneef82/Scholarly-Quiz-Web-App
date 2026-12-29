@@ -72,6 +72,7 @@ export default async function TeacherEditQuestionPage({
     marks: question.marks,
     difficulty: question.difficulty,
     difficultyLocked: question.difficultyLocked,
+    priority: question.priority,
     verified: isVerified,
   };
 

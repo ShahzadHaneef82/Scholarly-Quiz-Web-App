@@ -16,6 +16,7 @@ function makeQuestion(overrides: Partial<CsvQuestion> = {}): CsvQuestion {
     explanationUrdu: null,
     marks: 2,
     difficulty: "easy",
+    priority: "board",
     difficultyLocked: true,
     topic: {
       name: "Linear Equations",
@@ -35,7 +36,7 @@ describe("buildQuestionsCsv", () => {
   it("writes the import-compatible header row", () => {
     const csv = buildQuestionsCsv([]);
     expect(csv.split("\r\n")[0]).toBe(QUESTION_CSV_HEADERS.join(","));
-    expect(QUESTION_CSV_HEADERS).toHaveLength(28);
+    expect(QUESTION_CSV_HEADERS).toHaveLength(29);
   });
 
   it("round-trips through the sheet parser with commas, quotes and newlines", () => {
@@ -75,6 +76,7 @@ describe("buildQuestionsCsv", () => {
       explanation: "",
       marks: "2",
       difficulty: "easy",
+      priority: "board",
       lock_difficulty: "yes",
       model_answer_urdu: "",
       explanation_urdu: "",

@@ -16,6 +16,7 @@ import {
   Badge,
   DifficultyBadge,
   PageHeader,
+  PriorityBadge,
   StatCard,
   StatusBadge,
   TypeBadge,
@@ -344,6 +345,7 @@ export default async function AdminDashboardPage() {
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <DifficultyBadge difficulty={question.difficulty} />
+                    <PriorityBadge priority={question.priority} />
                     <span className="text-[11px] text-slate-400">
                       {question.attemptCount} attempts
                     </span>

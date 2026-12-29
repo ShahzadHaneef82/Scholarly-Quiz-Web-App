@@ -123,14 +123,18 @@ const QUESTION_CONFIG: ImportConfig = {
       notes: "Optional: easy, moderate, or difficult. Defaults to moderate.",
     },
     {
+      name: "priority",
+      notes: "Optional: board, important, or normal. Defaults to normal. The header classification is also accepted.",
+    },
+    {
       name: "lock_difficulty",
       notes: "Optional: yes or no. Defaults to no, so difficulty can adapt after 5 attempts.",
     },
   ],
-  example: `class,section,subject,chapter,topic,type,question,option_a,option_b,option_c,option_d,correct_option,model_answer,explanation,marks,difficulty,lock_difficulty,question_urdu,option_a_urdu,option_b_urdu,option_c_urdu,option_d_urdu,model_answer_urdu,explanation_urdu
-Class 9,A,Mathematics,Algebra,Linear Equations,mcq,"Solve for x: x + 5 = 12.",5,6,7,8,C,,Subtract 5 from both sides.,1,easy,no,"x + 5 = 12 کو حل کریں۔",5,6,7,8,,پانچ دونوں طرف سے نکالیں۔
-Class 9,A,Mathematics,Algebra,Linear Equations,short,"Explain why x = 7 is the solution to x + 5 = 12.",,,,,,x = 7 because 7 + 5 = 12.,,2,moderate,no,,,,,,,
-Class 9,A,Mathematics,Algebra,Polynomials,long,"Describe how to factorise x² - 5x + 6.",,,,,,"Find two numbers that multiply to 6 and add to -5: -2 and -3, so (x - 2)(x - 3).",,4,difficult,no,,,,,,,`,
+  example: `class,section,subject,chapter,topic,type,question,option_a,option_b,option_c,option_d,correct_option,model_answer,explanation,marks,difficulty,priority,lock_difficulty,question_urdu,option_a_urdu,option_b_urdu,option_c_urdu,option_d_urdu,model_answer_urdu,explanation_urdu
+Class 9,A,Mathematics,Algebra,Linear Equations,mcq,"Solve for x: x + 5 = 12.",5,6,7,8,C,,Subtract 5 from both sides.,1,easy,board,no,"x + 5 = 12 کو حل کریں۔",5,6,7,8,,پانچ دونوں طرف سے نکالیں۔
+Class 9,A,Mathematics,Algebra,Linear Equations,short,"Explain why x = 7 is the solution to x + 5 = 12.",,,,,,x = 7 because 7 + 5 = 12.,,2,moderate,important,no,,,,,,,
+Class 9,A,Mathematics,Algebra,Polynomials,long,"Describe how to factorise x² - 5x + 6.",,,,,,"Find two numbers that multiply to 6 and add to -5: -2 and -3, so (x - 2)(x - 3).",,4,difficult,normal,no,,,,,,,`,
   steps: [
     "Import the curriculum sheet first, or make sure every topic in this sheet already exists in the app.",
     "Put the headers in row 1 and one question per row below it.",

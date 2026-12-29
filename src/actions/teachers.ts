@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { hashPassword, requireAdmin, requireTeacher } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { QUESTION_PRIORITY_VALUES } from "@/lib/question-priority";
 
 const createTeacherSchema = z.object({
   name: z.string().trim().min(2, "Enter the teacher's full name."),
@@ -39,6 +40,7 @@ const updateQuestionSchema = z.object({
   marks: z.coerce.number().positive("Marks must be greater than zero.").max(100, "Marks cannot exceed 100."),
   difficulty: z.enum(["easy", "moderate", "difficult"]),
   difficultyLocked: z.boolean(),
+  priority: z.enum(QUESTION_PRIORITY_VALUES).default("normal"),
   options: z.array(z.string().trim()).optional(),
   optionsUrdu: z.array(z.string().trim()).optional(),
   correctOption: z.string().optional(),
@@ -345,6 +347,7 @@ export async function teacherUpdateQuestion(
     marks: formData.get("marks"),
     difficulty: String(formData.get("difficulty") ?? "moderate"),
     difficultyLocked: formData.get("difficultyLocked") === "on",
+    priority: String(formData.get("priority") ?? "normal"),
     options: parseOptions(formData.get("optionsJson")),
     optionsUrdu: parseOptions(formData.get("optionsUrduJson")),
     correctOption: String(formData.get("correctOption") ?? ""),
@@ -434,6 +437,7 @@ export async function teacherUpdateQuestion(
       marks: data.marks,
       difficulty: data.difficulty,
       difficultyLocked: data.difficultyLocked,
+      priority: data.priority,
       options,
       optionsUrdu,
       correctOption,
@@ -446,7 +450,10 @@ export async function teacherUpdateQuestion(
 
   revalidatePath("/teacher/review");
   revalidatePath(`/teacher/review/${data.id}`);
-  return { error: undefined };
+  revalidatePath(`/teacher/review/${data.id}/edit`);
+  redirect(
+    withMessage(`/teacher/review/${data.id}/edit`, "success", "Question saved."),
+  );
 }
 
 export async function teacherDeleteQuestion(questionId: string) {

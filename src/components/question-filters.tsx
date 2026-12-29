@@ -12,6 +12,7 @@ type QuestionFilterValues = {
   topicId?: string;
   type?: string;
   difficulty?: string;
+  priority?: string;
   q?: string;
 };
 
@@ -166,6 +167,17 @@ export function QuestionFilters({
           <option value="easy">Easy</option>
           <option value="moderate">Moderate</option>
           <option value="difficult">Difficult</option>
+        </select>
+
+        <select
+          name="priority"
+          className="select"
+          defaultValue={initial.priority ?? ""}
+        >
+          <option value="">All classifications</option>
+          <option value="board">Board</option>
+          <option value="important">Important</option>
+          <option value="normal">Normal</option>
         </select>
 
         <input

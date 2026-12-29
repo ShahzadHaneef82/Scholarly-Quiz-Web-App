@@ -19,6 +19,7 @@ import {
   DifficultyBadge,
   EmptyState,
   PageHeader,
+  PriorityBadge,
   TypeBadge,
 } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/submit-button";
@@ -37,6 +38,7 @@ type Search = {
   topicId?: string;
   type?: string;
   difficulty?: string;
+  priority?: string;
   q?: string;
   success?: string;
   error?: string;
@@ -72,7 +74,7 @@ export default async function QuestionsPage({
       <PageHeader
         eyebrow="Question bank"
         title="Questions"
-        description="Create quizzes, short answers, and long answers. Every question carries its own difficulty rating and performance history."
+        description="Create quizzes, short answers, and long answers. Every question carries its own difficulty rating, classification, and performance history."
         action={
           <>
             <Link href="/admin/import?tab=questions" className="btn-secondary">
@@ -104,6 +106,7 @@ export default async function QuestionsPage({
           params.topicId,
           params.type,
           params.difficulty,
+          params.priority,
           params.q,
         ].join("|")}
         hierarchy={hierarchy}
@@ -114,6 +117,7 @@ export default async function QuestionsPage({
           topicId: params.topicId,
           type: params.type,
           difficulty: params.difficulty,
+          priority: params.priority,
           q: params.q,
         }}
         filtered={filtered}
@@ -154,6 +158,7 @@ export default async function QuestionsPage({
                 <th className="w-[46%]">Question</th>
                 <th>Type</th>
                 <th>Difficulty</th>
+                <th>Classification</th>
                 <th>Marks</th>
                 <th>Performance</th>
                 <th className="text-right">Actions</th>
@@ -196,6 +201,9 @@ export default async function QuestionsPage({
                         )}
                       </span>
                     </div>
+                  </td>
+                  <td>
+                    <PriorityBadge priority={question.priority} />
                   </td>
                   <td className="whitespace-nowrap font-medium">
                     {question.marks}

@@ -4,7 +4,12 @@ import { verifyQuestion } from "@/actions/teachers";
 import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/auth";
 import { BilingualText } from "@/components/bilingual-text";
-import { DifficultyBadge, PageHeader, TypeBadge } from "@/components/ui";
+import {
+  DifficultyBadge,
+  PageHeader,
+  PriorityBadge,
+  TypeBadge,
+} from "@/components/ui";
 import { ConfirmSubmit } from "@/components/submit-button";
 import { MathText } from "@/components/math-text";
 import { parseOptions } from "@/lib/format";
@@ -16,6 +21,7 @@ type Search = {
   topicId?: string;
   type?: string;
   difficulty?: string;
+  priority?: string;
   q?: string;
   success?: string;
   error?: string;
@@ -65,6 +71,7 @@ export default async function TeacherReviewPage({
       },
       ...(params.type ? { type: params.type } : {}),
       ...(params.difficulty ? { difficulty: params.difficulty } : {}),
+      ...(params.priority ? { priority: params.priority } : {}),
       ...(params.q
         ? {
             OR: [
@@ -129,6 +136,9 @@ export default async function TeacherReviewPage({
         subjectId={params.subjectId ?? undefined}
         chapterId={params.chapterId ?? undefined}
         topicId={params.topicId ?? undefined}
+        type={params.type ?? undefined}
+        difficulty={params.difficulty ?? undefined}
+        priority={params.priority ?? undefined}
       />
 
       <div className="mb-5 card p-4">
@@ -282,6 +292,7 @@ export default async function TeacherReviewPage({
                   ) : null}
                   <TypeBadge type={question.type} />
                   <DifficultyBadge difficulty={question.difficulty} />
+                  <PriorityBadge priority={question.priority} />
                 </div>
 
                 <div className="space-y-2">

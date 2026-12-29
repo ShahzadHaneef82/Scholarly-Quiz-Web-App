@@ -32,16 +32,18 @@ describe("questionFilterWhere", () => {
     ).toEqual({ topicId: "topic-1" });
   });
 
-  it("combines type, difficulty and search text", () => {
+  it("combines type, difficulty, classification and search text", () => {
     expect(
       questionFilterWhere({
         type: "mcq",
         difficulty: "easy",
+        priority: "board",
         q: "algebra",
       }),
     ).toEqual({
       type: "mcq",
       difficulty: "easy",
+      priority: "board",
       OR: [
         { prompt: { contains: "algebra" } },
         { promptUrdu: { contains: "algebra" } },
@@ -58,6 +60,7 @@ describe("hasQuestionFilters", () => {
         subjectId: "",
         type: "",
         difficulty: "",
+        priority: "",
         q: "",
       }),
     ).toBe(false);
@@ -65,5 +68,6 @@ describe("hasQuestionFilters", () => {
 
   it("detects active filters", () => {
     expect(hasQuestionFilters({ difficulty: "difficult" })).toBe(true);
+    expect(hasQuestionFilters({ priority: "board" })).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import type { Difficulty, QuestionType } from "@/lib/difficulty";
+import type { QuestionPriority } from "@/lib/question-priority";
 
 export class SheetError extends Error {
   row?: number;
@@ -114,6 +115,11 @@ const HEADER_ALIASES: Record<string, string> = {
   points: "marks",
   difficulty: "difficulty",
   level: "difficulty",
+  priority: "priority",
+  classification: "priority",
+  questionpriority: "priority",
+  questionclassification: "priority",
+  category: "priority",
   lockdifficulty: "lock_difficulty",
   difficultylocked: "lock_difficulty",
   lock: "lock_difficulty",
@@ -317,6 +323,17 @@ export function parseDifficultyCell(value: string): Difficulty | null {
   if (["easy", "simple", "basic"].includes(key)) return "easy";
   if (["moderate", "medium", "normal", "intermediate"].includes(key)) return "moderate";
   if (["difficult", "hard", "challenging", "advanced"].includes(key)) return "difficult";
+  return null;
+}
+
+export function parsePriorityCell(value: string): QuestionPriority | null {
+  const key = headerKey(value);
+  if (!key) return "normal";
+  if (["board", "boardquestion", "boardlevel"].includes(key)) return "board";
+  if (["important", "imp", "importantquestion"].includes(key)) return "important";
+  if (["normal", "regular", "standard", "normalquestion"].includes(key)) {
+    return "normal";
+  }
   return null;
 }
 

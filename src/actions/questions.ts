@@ -10,6 +10,7 @@ import {
   normalizeDifficulty,
   normalizeQuestionType,
 } from "@/lib/difficulty";
+import { QUESTION_PRIORITY_VALUES } from "@/lib/question-priority";
 
 export type QuestionFormState = { error?: string };
 
@@ -25,6 +26,7 @@ const baseSchema = z.object({
     .max(100, "Marks cannot exceed 100."),
   difficulty: z.enum(["easy", "moderate", "difficult"]),
   difficultyLocked: z.boolean(),
+  priority: z.enum(QUESTION_PRIORITY_VALUES).default("normal"),
   options: z.array(z.string().trim()).optional(),
   optionsUrdu: z.array(z.string().trim()).optional(),
   correctOption: z.string().optional(),
@@ -59,6 +61,7 @@ export async function saveQuestion(
     marks: formData.get("marks"),
     difficulty: String(formData.get("difficulty") ?? "moderate"),
     difficultyLocked: formData.get("difficultyLocked") === "on",
+    priority: String(formData.get("priority") ?? "normal"),
     options: parseOptions(formData.get("optionsJson")),
     optionsUrdu: parseOptions(formData.get("optionsUrduJson")),
     correctOption: String(formData.get("correctOption") ?? ""),
@@ -150,6 +153,7 @@ export async function saveQuestion(
         difficulty,
         difficultyLocked: data.difficultyLocked,
         difficultySource: "admin",
+        priority: data.priority,
         options,
         optionsUrdu,
         correctOption,
@@ -192,6 +196,7 @@ export async function saveQuestion(
       difficulty: data.difficulty,
       difficultyLocked: data.difficultyLocked,
       difficultySource: "admin",
+      priority: data.priority,
       options,
       optionsUrdu,
       correctOption,

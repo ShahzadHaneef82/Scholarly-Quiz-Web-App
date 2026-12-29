@@ -31,6 +31,7 @@ import {
   DifficultyBadge,
   EmptyState,
   PageHeader,
+  PriorityBadge,
   StatCard,
   StatusBadge,
   TypeBadge,
@@ -319,6 +320,7 @@ export default async function TestDetailPage({
                           <div className="mt-2 flex flex-wrap items-center gap-1.5">
                             <TypeBadge type={question.type} />
                             <DifficultyBadge difficulty={question.difficulty} />
+                            <PriorityBadge priority={question.priority} />
                             <span className="text-xs text-slate-400">
                               {formatMarks(marks)} marks · {question.attemptCount} attempts
                               {question.pValue != null

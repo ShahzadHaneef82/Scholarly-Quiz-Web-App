@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { normalizePriority, priorityLabel } from "@/lib/question-priority";
 
 type Tone = "slate" | "indigo" | "green" | "amber" | "red" | "blue" | "violet";
 
@@ -34,6 +35,13 @@ export function DifficultyBadge({ difficulty }: { difficulty: string }) {
         ? "Difficult"
         : "Moderate";
   return <Badge tone={tone}>{label}</Badge>;
+}
+
+export function PriorityBadge({ priority }: { priority: string }) {
+  const value = normalizePriority(priority);
+  const tone: Tone =
+    value === "board" ? "violet" : value === "important" ? "amber" : "slate";
+  return <Badge tone={tone}>{priorityLabel(value)}</Badge>;
 }
 
 export function StatusBadge({ status }: { status: string }) {

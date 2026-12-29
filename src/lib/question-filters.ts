@@ -7,6 +7,7 @@ export type QuestionFilterParams = {
   topicId?: string;
   type?: string;
   difficulty?: string;
+  priority?: string;
   q?: string;
 };
 
@@ -25,6 +26,7 @@ export function questionFilterWhere(
             : {}),
     ...(params.type ? { type: params.type } : {}),
     ...(params.difficulty ? { difficulty: params.difficulty } : {}),
+    ...(params.priority ? { priority: params.priority } : {}),
     ...(params.q
       ? {
           OR: [
@@ -44,6 +46,7 @@ export function hasQuestionFilters(params: QuestionFilterParams) {
       params.topicId ||
       params.type ||
       params.difficulty ||
+      params.priority ||
       params.q,
   );
 }

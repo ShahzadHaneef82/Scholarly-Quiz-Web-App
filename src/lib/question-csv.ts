@@ -19,6 +19,7 @@ export const QUESTION_CSV_HEADERS = [
   "explanation",
   "marks",
   "difficulty",
+  "priority",
   "lock_difficulty",
   "question_urdu",
   "option_a_urdu",
@@ -46,6 +47,7 @@ export type CsvQuestion = {
   explanationUrdu: string | null;
   marks: number;
   difficulty: string;
+  priority: string;
   difficultyLocked: boolean;
   topic: {
     name: string;
@@ -103,6 +105,7 @@ export function buildQuestionsCsv(questions: CsvQuestion[]) {
         question.explanation ?? "",
         question.marks,
         question.difficulty,
+        question.priority || "normal",
         question.difficultyLocked ? "yes" : "no",
         question.promptUrdu ?? "",
         ...optionCells(question.optionsUrdu),

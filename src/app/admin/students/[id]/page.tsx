@@ -5,6 +5,7 @@ import {
   BookOpenCheck,
   ClipboardList,
   Clock3,
+  FileText,
   Pencil,
   UserRound,
 } from "lucide-react";
@@ -154,6 +155,12 @@ export default async function StudentProgressPage({
             <Badge tone={student.active ? "green" : "slate"}>
               {student.active ? "Active" : "Inactive"}
             </Badge>
+            <Link
+              href={`/admin/results?studentId=${student.id}`}
+              className="btn-secondary"
+            >
+              <FileText className="h-4 w-4" /> Result sheet
+            </Link>
             <Link
               href={`/admin/students/${student.id}/edit`}
               className="btn-secondary"

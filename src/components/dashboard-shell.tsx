@@ -62,6 +62,18 @@ export function DashboardShell({
       : role === "teacher"
         ? TEACHER_NAV
         : STUDENT_NAV;
+  const homeHref =
+    role === "admin"
+      ? "/admin"
+      : role === "teacher"
+        ? "/teacher/review"
+        : "/student";
+  const portalLabel =
+    role === "admin"
+      ? "Admin console"
+      : role === "teacher"
+        ? "Teacher portal"
+        : "Student portal";
   const navItems = nav.map((item) => {
     const Icon = item.icon;
     return {
@@ -82,7 +94,7 @@ export function DashboardShell({
   const navContent = (
     <>
       <Link
-        href={role === "admin" ? "/admin" : "/student"}
+        href={homeHref}
         className="flex items-center gap-3 px-5 py-6"
       >
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500 text-white shadow-lg shadow-indigo-950/30">
@@ -93,7 +105,7 @@ export function DashboardShell({
             Scholarly
           </span>
           <span className="block text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
-            {role === "admin" ? "Admin console" : "Student portal"}
+            {portalLabel}
           </span>
         </span>
       </Link>

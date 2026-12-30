@@ -10,7 +10,7 @@ export default async function TeacherLayout({
   const user = await requireTeacher();
   return (
     <DashboardShell
-      role="admin"
+      role="teacher"
       user={{ name: user.name, email: user.email, className: null }}
     >
       {children}

@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Noto Nastaliq Urdu";
+  src: url("/fonts/noto-nastaliq-urdu-arabic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
 }
@@ -29,6 +37,12 @@ body {
 
 .math-text .katex {
   font-size: 1.05em;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.math-text .katex-display {
+  direction: ltr;
 }
 
 .urdu {

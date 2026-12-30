@@ -24,13 +24,16 @@ function renderMath(value: string, display: boolean) {
 export function MathText({ text, className }: MathTextProps) {
   const segments = parseMathText(text);
   const hasMath = segments.some((segment) => segment.type === "math");
+  const rootClass = ["math-text whitespace-pre-wrap", className]
+    .filter(Boolean)
+    .join(" ");
 
   if (!hasMath) {
-    return <span className={className}>{text}</span>;
+    return <span className={rootClass}>{text}</span>;
   }
 
   return (
-    <span className={["math-text whitespace-pre-wrap", className].filter(Boolean).join(" ")}>
+    <span className={rootClass}>
       {segments.map((segment, index) => {
         if (segment.type === "text") {
           return <span key={index}>{segment.value}</span>;
@@ -52,6 +55,7 @@ export function MathText({ text, className }: MathTextProps) {
         return (
           <span
             key={index}
+            dir="ltr"
             className={
               segment.display
                 ? "my-2 block overflow-x-auto overflow-y-hidden"

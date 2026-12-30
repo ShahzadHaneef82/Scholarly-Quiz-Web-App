@@ -52,7 +52,7 @@ function mathTextHtml(text: string, className?: string) {
         ? "my-2 block overflow-x-auto overflow-y-hidden"
         : "inline-block align-middle";
 
-      return `<span class="${wrapperClass}">${html}</span>`;
+      return `<span dir="ltr" class="${wrapperClass}">${html}</span>`;
     })
     .join("");
 

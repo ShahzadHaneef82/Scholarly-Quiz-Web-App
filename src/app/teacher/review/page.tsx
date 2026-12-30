@@ -195,9 +195,22 @@ export default async function TeacherReviewPage({
           {questions.map((question) => {
             const isDuplicate = duplicateIds.has(question.id);
             const isVerified = Boolean(question.verified);
-            const hasUrdu = question.type === "mcq"
-              ? Boolean(question.optionsUrdu?.trim())
-              : Boolean(question.modelAnswerUrdu?.trim());
+            const englishOptions =
+              question.type === "mcq" ? parseOptions(question.options) : [];
+            const urduOptions =
+              question.type === "mcq" ? parseOptions(question.optionsUrdu) : [];
+            const hasEnglishOptions = englishOptions.some(
+              (option) => option.trim().length > 0,
+            );
+            const hasUrduOptions = urduOptions.some(
+              (option) => option.trim().length > 0,
+            );
+            const hasEnglishAnswer = Boolean(
+              question.modelAnswer?.trim() || question.explanation?.trim(),
+            );
+            const hasUrduAnswer = Boolean(
+              question.modelAnswerUrdu?.trim() || question.explanationUrdu?.trim(),
+            );
             return (
               <div key={question.id} className="card p-4 border border-slate-200">
                 <div className="mb-3">
@@ -216,63 +229,104 @@ export default async function TeacherReviewPage({
                   </p>
                 </div>
 
-                <div className={`mb-3 space-y-2 rounded border border-slate-200 bg-slate-50 p-3 ${hasUrdu ? "text-right" : ""}`}>
+                <div className="mb-3 space-y-3 rounded border border-slate-200 bg-slate-50 p-3">
                   {question.type === "mcq" ? (
-                    <ol className="list-decimal list-inside space-y-1 text-[0.95rem]">
-                      {parseOptions(question.options).map((opt, i) => {
-                        const isCorrect = String(i) === String(question.correctOption);
-                        return (
-                          <li key={i} className={isCorrect ? "font-semibold text-emerald-700" : ""}>
-                            <MathText text={opt} />
-                            {isCorrect ? " ✓ correct" : ""}
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  ) : (
-                    <div className="text-[0.95rem]">
+                    hasEnglishOptions ? (
+                      <div dir="ltr" lang="en" className="text-left">
+                        <ol className="list-decimal list-inside space-y-1 text-[0.95rem] leading-relaxed">
+                          {englishOptions.map((opt, i) => {
+                            const isCorrect = String(i) === String(question.correctOption);
+                            return (
+                              <li key={i} className={isCorrect ? "font-semibold text-emerald-700" : ""}>
+                                <MathText text={opt} />
+                                {isCorrect ? (
+                                  <span className="ml-1 whitespace-nowrap">✓ correct</span>
+                                ) : null}
+                              </li>
+                            );
+                          })}
+                        </ol>
+                      </div>
+                    ) : null
+                  ) : hasEnglishAnswer ? (
+                    <div dir="ltr" lang="en" className="text-left text-[0.95rem] leading-relaxed">
                       <p className="font-medium text-slate-900">Answer</p>
-                      <MathText text={question.modelAnswer || "—"} />
-                      {question.explanation ? (
-                        <p className="mt-1 text-slate-500"><MathText text={question.explanation} /></p>
+                      {question.modelAnswer?.trim() ? (
+                        <MathText text={question.modelAnswer} />
+                      ) : null}
+                      {question.explanation?.trim() ? (
+                        <p className="mt-1 text-slate-500">
+                          <MathText text={question.explanation} />
+                        </p>
                       ) : null}
                     </div>
-                  )}
+                  ) : null}
                   {question.type === "mcq"
-                    ? parseOptions(question.optionsUrdu).length > 0 && (
-                        <div className="border-t border-slate-200 pt-2">
-                          <ol
-                            dir="rtl"
-                            className="list-decimal list-inside space-y-1 text-[0.95rem]"
-                          >
-                            {parseOptions(question.optionsUrdu).map((opt, i) => {
+                    ? hasUrduOptions && (
+                        <div
+                          dir="rtl"
+                          lang="ur"
+                          className={`text-right ${
+                            hasEnglishOptions ? "border-t border-slate-200 pt-2" : ""
+                          }`}
+                        >
+                          <ol className="space-y-1 text-[0.95rem]">
+                            {urduOptions.map((opt, i) => {
                               const isCorrect = String(i) === String(question.correctOption);
                               return (
                                 <li
                                   key={i}
-                                  className={`urdu urdu-block ${isCorrect ? "font-semibold text-emerald-700" : ""}`}
+                                  className="urdu urdu-block flex items-baseline"
                                   dir="rtl"
                                   lang="ur"
                                 >
-                                  <MathText text={opt} className="urdu urdu-block" />
-                                  {isCorrect ? " ✓ correct" : ""}
+                                  <span
+                                    dir="ltr"
+                                    className="ml-2 shrink-0 font-sans text-slate-500"
+                                  >
+                                    {i + 1}.
+                                  </span>
+                                  <span
+                                    dir="rtl"
+                                    lang="ur"
+                                    className={`min-w-0 flex-1 ${
+                                      isCorrect ? "font-semibold text-emerald-700" : ""
+                                    }`}
+                                  >
+                                    <MathText text={opt} />
+                                    {isCorrect ? (
+                                      <span
+                                        dir="ltr"
+                                        lang="en"
+                                        className="mr-1 inline-block whitespace-nowrap font-sans"
+                                      >
+                                        ✓ correct
+                                      </span>
+                                    ) : null}
+                                  </span>
                                 </li>
                               );
                             })}
                           </ol>
                         </div>
                       )
-                    : Boolean(question.modelAnswerUrdu) && (
-                        <div className="border-t border-slate-200 pt-2">
-                          <div className="text-[0.95rem]" dir="rtl" lang="ur">
-                            <p className="font-medium text-slate-900">جواب</p>
-                            <MathText text={question.modelAnswerUrdu || "—"} className="urdu urdu-block" />
-                            {question.explanationUrdu ? (
-                              <p className="urdu mt-1 text-slate-500" dir="rtl" lang="ur">
-                                <MathText text={question.explanationUrdu} className="urdu" />
-                              </p>
-                            ) : null}
-                          </div>
+                    : hasUrduAnswer && (
+                        <div
+                          dir="rtl"
+                          lang="ur"
+                          className={`urdu urdu-block text-right text-[0.95rem] ${
+                            hasEnglishAnswer ? "border-t border-slate-200 pt-2" : ""
+                          }`}
+                        >
+                          <p className="font-medium text-slate-900">جواب</p>
+                          {question.modelAnswerUrdu?.trim() ? (
+                            <MathText text={question.modelAnswerUrdu} />
+                          ) : null}
+                          {question.explanationUrdu?.trim() ? (
+                            <p className="mt-1 text-slate-500">
+                              <MathText text={question.explanationUrdu} />
+                            </p>
+                          ) : null}
                         </div>
                       )}
                 </div>

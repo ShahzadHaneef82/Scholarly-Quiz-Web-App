@@ -27,6 +27,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             __html: "window.globalThis||(window.globalThis=window);",
           }}
         />
+        <link
+          rel="preload"
+          href="/fonts/noto-nastaliq-urdu-arabic.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
         {/* Synchronous on purpose: this must run before the Next.js chunks. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/legacy-polyfills.js" />

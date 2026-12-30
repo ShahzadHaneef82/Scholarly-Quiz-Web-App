@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { getHierarchyTree } from "@/lib/hierarchy";
 import {
   Alert,
   Badge,
@@ -20,11 +21,19 @@ import {
 import { formatDate, formatMarks } from "@/lib/format";
 import { primarySubject, summarizeScope } from "@/lib/scope";
 import { includesNewStudents } from "@/lib/test-assignment";
+import {
+  hasTestCurriculumFilters,
+  resolveTestStatusFilter,
+  testFilterWhere,
+} from "@/lib/test-filters";
+import { TestFilters } from "./test-filters";
 
 export const metadata = { title: "Tests" };
 
 type Search = {
   status?: string;
+  classId?: string;
+  subjectId?: string;
   success?: string;
   error?: string;
 };
@@ -36,9 +45,21 @@ export default async function TestsPage({
 }) {
   await requireAdmin();
   const params = await searchParams;
+  const hierarchy = await getHierarchyTree();
+  const classes = hierarchy.map((schoolClass) => ({
+    id: schoolClass.id,
+    name: schoolClass.name,
+    section: schoolClass.section,
+    subjects: schoolClass.subjects.map((subject) => ({
+      id: subject.id,
+      name: subject.name,
+    })),
+  }));
+  const status = resolveTestStatusFilter(params.status);
+  const filtered = hasTestCurriculumFilters(params);
 
   const tests = await db.test.findMany({
-    where: params.status ? { status: params.status } : {},
+    where: testFilterWhere(params),
     orderBy: { createdAt: "desc" },
     include: {
       class: true,
@@ -83,11 +104,20 @@ export default async function TestsPage({
   });
 
   const tabs = [
-    { value: "", label: "All tests" },
+    { value: "all", label: "All tests" },
     { value: "draft", label: "Drafts" },
     { value: "published", label: "Published" },
     { value: "closed", label: "Closed" },
   ];
+
+  const tabHref = (value: string) => {
+    const next = new URLSearchParams();
+    if (params.classId) next.set("classId", params.classId);
+    if (params.subjectId) next.set("subjectId", params.subjectId);
+    if (value !== "published") next.set("status", value);
+    const query = next.toString();
+    return query ? `/admin/tests?${query}` : "/admin/tests";
+  };
 
   return (
     <>
@@ -109,13 +139,20 @@ export default async function TestsPage({
         <div className="mb-5"><Alert tone="red">{params.error}</Alert></div>
       ) : null}
 
+      <TestFilters
+        key={[params.classId, params.subjectId].join("|")}
+        classes={classes}
+        classId={params.classId}
+        subjectId={params.subjectId}
+      />
+
       <div className="mb-5 flex flex-wrap gap-2">
         {tabs.map((tab) => {
-          const active = (params.status ?? "") === tab.value;
+          const active = status === tab.value;
           return (
             <Link
               key={tab.value}
-              href={tab.value ? `/admin/tests?status=${tab.value}` : "/admin/tests"}
+              href={tabHref(tab.value)}
               className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                 active
                   ? "bg-slate-900 text-white"
@@ -132,7 +169,7 @@ export default async function TestsPage({
         <div className="card">
           <EmptyState
             icon={ClipboardCheck}
-            title="No tests here yet"
+            title={filtered ? "No tests match these filters" : "No tests here yet"}
             description="Create a test, add questions automatically by difficulty or pick them manually, then publish it to a class."
             action={
               <Link href="/admin/tests/new" className="btn-primary">

@@ -9,6 +9,7 @@ import { requireTeacher } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
 import { QuestionReviewCard } from "@/components/question-review-card";
 import { findDuplicateQuestionIds } from "@/lib/question-review";
+import { syllabusFilterValues } from "@/lib/question-syllabus";
 import { TeacherReviewFilters } from "./filters";
 
 type Search = {
@@ -56,6 +57,7 @@ export default async function TeacherReviewPage({
   const topicFilter = params.topicId ? params.topicId : undefined;
 
   const subjectIdsForQuery = subjectFilter ? [subjectFilter] : [...mySubjectIds];
+  const syllabusValues = syllabusFilterValues(params.syllabus);
 
   const questions = await db.question.findMany({
     where: {
@@ -69,7 +71,7 @@ export default async function TeacherReviewPage({
       ...(params.type ? { type: params.type } : {}),
       ...(params.difficulty ? { difficulty: params.difficulty } : {}),
       ...(params.priority ? { priority: params.priority } : {}),
-      ...(params.syllabus ? { syllabus: params.syllabus } : {}),
+      ...(syllabusValues ? { syllabus: { in: syllabusValues } } : {}),
       ...(params.q
         ? {
             OR: [

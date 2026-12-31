@@ -45,11 +45,17 @@ describe("questionFilterWhere", () => {
       type: "mcq",
       difficulty: "easy",
       priority: "board",
-      syllabus: "alp",
+      syllabus: { in: ["alp"] },
       OR: [
         { prompt: { contains: "algebra" } },
         { promptUrdu: { contains: "algebra" } },
       ],
+    });
+  });
+
+  it("includes both Full and ALP questions when filtering by Full", () => {
+    expect(questionFilterWhere({ syllabus: "full" })).toEqual({
+      syllabus: { in: ["full", "alp"] },
     });
   });
 });

@@ -44,6 +44,7 @@ import {
   TypeBadge,
 } from "@/components/ui";
 import { formatMarks } from "@/lib/format";
+import { matchesSyllabusFilter } from "@/lib/question-syllabus";
 import { summarizeScope } from "@/lib/scope";
 import {
   includesNewStudents,
@@ -286,7 +287,7 @@ export function TestBuilder({
       if (manualType && question.type !== manualType) return false;
       if (manualDifficulty && question.difficulty !== manualDifficulty) return false;
       if (manualPriority && question.priority !== manualPriority) return false;
-      if (manualSyllabus && question.syllabus !== manualSyllabus) return false;
+      if (!matchesSyllabusFilter(question.syllabus, manualSyllabus)) return false;
       if (manualSearch) {
         const needle = manualSearch.toLowerCase();
         const matches =
@@ -1111,7 +1112,7 @@ export function TestBuilder({
                   onChange={(event) => setManualSyllabus(event.target.value)}
                 >
                   <option value="">All Full or ALP</option>
-                  <option value="full">Full</option>
+                  <option value="full">Full (Full + ALP)</option>
                   <option value="alp">ALP</option>
                 </select>
               </div>

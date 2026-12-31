@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { syllabusFilterValues } from "@/lib/question-syllabus";
 
 export type QuestionFilterParams = {
   classId?: string;
@@ -15,6 +16,8 @@ export type QuestionFilterParams = {
 export function questionFilterWhere(
   params: QuestionFilterParams,
 ): Prisma.QuestionWhereInput {
+  const syllabusValues = syllabusFilterValues(params.syllabus);
+
   return {
     ...(params.topicId
       ? { topicId: params.topicId }
@@ -28,7 +31,7 @@ export function questionFilterWhere(
     ...(params.type ? { type: params.type } : {}),
     ...(params.difficulty ? { difficulty: params.difficulty } : {}),
     ...(params.priority ? { priority: params.priority } : {}),
-    ...(params.syllabus ? { syllabus: params.syllabus } : {}),
+    ...(syllabusValues ? { syllabus: { in: syllabusValues } } : {}),
     ...(params.q
       ? {
           OR: [

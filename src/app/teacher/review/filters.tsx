@@ -232,7 +232,7 @@ export function TeacherReviewFilters({
             className="select w-full"
           >
             <option value="">All Full or ALP</option>
-            <option value="full">Full</option>
+            <option value="full">Full (Full + ALP)</option>
             <option value="alp">ALP</option>
           </select>
         </div>

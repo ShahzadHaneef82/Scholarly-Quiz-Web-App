@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Trash2, User, Check, List } from "lucide-react";
+import { Plus, Trash2, User, Check, List, Printer } from "lucide-react";
 import { deleteTeacher } from "@/actions/teachers";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
@@ -39,7 +39,7 @@ export default async function TeachersPage({
       <PageHeader
         eyebrow="Teacher management"
         title="Subject teachers"
-        description="Teachers review and verify questions for assigned subjects and generate printable test papers."
+        description="Teachers review and verify questions for assigned subjects and, when permitted, generate printable test papers."
         action={
           <Link href="/admin/teachers/new" className="btn-primary">
             <Plus className="h-4 w-4" /> Add teacher
@@ -75,10 +75,11 @@ export default async function TeachersPage({
           <table className="table">
             <thead>
               <tr>
-                <th className="w-[30%]">Teacher</th>
-                <th className="w-[30%]">Subjects</th>
-                <th className="w-[15%]">Status</th>
-                <th className="w-[15%]">Sessions</th>
+                <th className="w-[28%]">Teacher</th>
+                <th className="w-[25%]">Subjects</th>
+                <th className="w-[12%]">Status</th>
+                <th className="w-[14%]">Printing</th>
+                <th className="w-[10%]">Sessions</th>
                 <th className="text-right">Actions</th>
               </tr>
             </thead>
@@ -139,6 +140,16 @@ export default async function TeachersPage({
                             <Trash2 className="h-3 w-3" /> Inactive
                           </>
                         )}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${
+                        teacher.canPrint
+                          ? "bg-indigo-50 text-indigo-700"
+                          : "bg-slate-100 text-slate-600"
+                      }`}>
+                        <Printer className="h-3 w-3" />
+                        {teacher.canPrint ? "Allowed" : "Disabled"}
                       </span>
                     </td>
                     <td className="whitespace-nowrap text-sm text-slate-600">

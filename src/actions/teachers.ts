@@ -12,6 +12,7 @@ const createTeacherSchema = z.object({
   name: z.string().trim().min(2, "Enter the teacher's full name."),
   email: z.string().trim().email("Enter a valid email address."),
   password: z.string().min(8, "Password must be at least 8 characters."),
+  canPrint: z.boolean(),
 });
 
 const updateTeacherSchema = z.object({
@@ -20,6 +21,7 @@ const updateTeacherSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
   password: z.string().optional(),
   active: z.boolean(),
+  canPrint: z.boolean(),
 });
 
 const assignSubjectsSchema = z.object({
@@ -73,6 +75,7 @@ export async function createTeacher(formData: FormData) {
     name: String(formData.get("name") ?? ""),
     email: String(formData.get("email") ?? ""),
     password: String(formData.get("password") ?? ""),
+    canPrint: formData.get("canPrint") === "on",
   });
 
   if (!parsed.success) {
@@ -106,6 +109,7 @@ export async function createTeacher(formData: FormData) {
       passwordHash: await hashPassword(data.password),
       role: "teacher",
       active: true,
+      canPrint: data.canPrint,
     },
   });
 
@@ -135,6 +139,7 @@ export async function updateTeacher(formData: FormData) {
     email: String(formData.get("email") ?? ""),
     password: String(formData.get("password") ?? ""),
     active: formData.get("active") === "on",
+    canPrint: formData.get("canPrint") === "on",
   });
 
   if (!parsed.success) {
@@ -173,6 +178,7 @@ export async function updateTeacher(formData: FormData) {
       name: data.name,
       email: data.email.toLowerCase(),
       active: data.active,
+      canPrint: data.canPrint,
       ...(data.password && data.password.length > 0
         ? { passwordHash: await hashPassword(data.password) }
         : {}),

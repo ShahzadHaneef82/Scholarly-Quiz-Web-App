@@ -54,16 +54,25 @@ export function DashboardShell({
   role,
   children,
 }: {
-  user: { name: string; email: string; className: string | null };
+  user: {
+    name: string;
+    email: string;
+    className: string | null;
+    canPrint?: boolean;
+  };
   role: "admin" | "student" | "teacher";
   children: ReactNode;
 }) {
-  const nav =
+  const baseNav =
     role === "admin"
       ? ADMIN_NAV
       : role === "teacher"
         ? TEACHER_NAV
         : STUDENT_NAV;
+  const nav =
+    role === "teacher" && user.canPrint === false
+      ? baseNav.filter((item) => item.href !== "/teacher/print")
+      : baseNav;
   const homeHref =
     role === "admin"
       ? "/admin"

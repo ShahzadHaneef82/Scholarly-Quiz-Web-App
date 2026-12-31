@@ -98,9 +98,11 @@ export default async function TeacherReviewPage({
         title="Review questions"
         description="Review, verify, and edit questions for your assigned subjects. Duplicate questions within the same topic are flagged."
         action={
-          <Link href="/teacher/print" className="btn-primary">
-            Print test
-          </Link>
+          user.canPrint ? (
+            <Link href="/teacher/print" className="btn-primary">
+              Print test
+            </Link>
+          ) : undefined
         }
       />
 

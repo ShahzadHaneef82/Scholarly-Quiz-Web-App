@@ -121,6 +121,20 @@ export default async function TeacherEditPage({
               Active account
             </label>
           </div>
+          <div className="space-y-3">
+            <label className="flex items-center gap-2">
+              <input
+                name="canPrint"
+                type="checkbox"
+                defaultChecked={teacher!.canPrint}
+                className="checkbox"
+              />
+              Allow printing test papers
+            </label>
+            <p className="text-xs text-slate-400">
+              When off, the teacher cannot open the Print test page.
+            </p>
+          </div>
           <button type="submit" className="btn-primary w-full mt-4">
             Save teacher
           </button>

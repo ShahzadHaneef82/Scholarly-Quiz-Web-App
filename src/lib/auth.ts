@@ -13,6 +13,7 @@ export type CurrentUser = {
   name: string;
   email: string;
   role: "admin" | "student" | "teacher";
+  canPrint: boolean;
   classId: string | null;
   className: string | null;
 };
@@ -105,6 +106,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     name: session.user.name,
     email: session.user.email,
     role: session.user.role as CurrentUser["role"],
+    canPrint: session.user.canPrint,
     classId: session.user.classId,
     className: session.user.class?.name ?? null,
   };

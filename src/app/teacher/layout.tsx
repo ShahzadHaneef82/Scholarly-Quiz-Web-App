@@ -11,7 +11,12 @@ export default async function TeacherLayout({
   return (
     <DashboardShell
       role="teacher"
-      user={{ name: user.name, email: user.email, className: null }}
+      user={{
+        name: user.name,
+        email: user.email,
+        className: null,
+        canPrint: user.canPrint,
+      }}
     >
       {children}
     </DashboardShell>

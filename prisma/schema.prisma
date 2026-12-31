@@ -15,6 +15,7 @@ model User {
   passwordHash String
   role         String       @default("student") // admin | student | teacher
   active       Boolean      @default(true)
+  canPrint     Boolean      @default(true)
   classId      String?
   class        SchoolClass? @relation(fields: [classId], references: [id], onDelete: SetNull)
 

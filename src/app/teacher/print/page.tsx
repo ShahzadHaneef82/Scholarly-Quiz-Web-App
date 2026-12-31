@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Printer } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/auth";
@@ -98,14 +99,13 @@ export default async function TeacherPrintPage({
 }: {
   searchParams: Promise<Search>;
 }) {
-  await requireTeacher();
-  const params = await searchParams;
-
-  const { getCurrentUser } = await import("@/lib/auth");
-  const user = await getCurrentUser();
-  if (!user || user.role !== "teacher") {
-    return null;
+  const user = await requireTeacher();
+  if (!user.canPrint) {
+    redirect(
+      "/teacher/review?error=Printing+test+papers+is+disabled+for+your+account.+Contact+an+administrator.",
+    );
   }
+  const params = await searchParams;
 
   const mySubjectLinks = await db.teacherSubject.findMany({
     where: { teacherId: user.id },

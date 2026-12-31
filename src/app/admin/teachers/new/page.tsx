@@ -80,6 +80,22 @@ export default async function NewTeacherPage({
         </div>
 
         <div className="space-y-3">
+          <label className="flex items-center gap-2">
+            <input
+              name="canPrint"
+              type="checkbox"
+              defaultChecked
+              className="checkbox"
+            />
+            Allow printing test papers
+          </label>
+          <p className="text-xs text-slate-400">
+            The teacher can be given or denied printing permission here or later
+            when editing the account.
+          </p>
+        </div>
+
+        <div className="space-y-3">
           <label className="block text-xs font-semibold text-slate-500 uppercase">
             Assign subjects
           </label>

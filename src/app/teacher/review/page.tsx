@@ -120,6 +120,15 @@ export default async function TeacherReviewPage({
       ) : null}
 
       <TeacherReviewFilters
+        key={[
+          params.subjectId,
+          params.chapterId,
+          params.topicId,
+          params.type,
+          params.difficulty,
+          params.priority,
+          params.syllabus,
+        ].join("|")}
         subjects={accessibleSubjects}
         subjectId={params.subjectId ?? undefined}
         chapterId={params.chapterId ?? undefined}

@@ -1,6 +1,9 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { X } from "lucide-react";
 
 type Chapter = { id: string; name: string; topics: Array<{ id: string; name: string }> };
 type Subject = {
@@ -10,7 +13,7 @@ type Subject = {
   chapters: Chapter[];
 };
 
-const FILTER_PARAMS = [
+const FILTER_FIELDS = [
   "subjectId",
   "chapterId",
   "topicId",
@@ -18,14 +21,13 @@ const FILTER_PARAMS = [
   "difficulty",
   "priority",
   "syllabus",
-  "q",
 ] as const;
 
 export function TeacherReviewFilters({
   subjects,
-  subjectId,
-  chapterId,
-  topicId,
+  subjectId: initialSubjectId,
+  chapterId: initialChapterId,
+  topicId: initialTopicId,
   type,
   difficulty,
   priority,
@@ -41,53 +43,57 @@ export function TeacherReviewFilters({
   syllabus?: string | null;
 }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const [subjectId, setSubjectId] = useState(initialSubjectId ?? "");
+  const [chapterId, setChapterId] = useState(initialChapterId ?? "");
+  const [topicId, setTopicId] = useState(initialTopicId ?? "");
 
-  const selectedSubject = subjectId ? subjects.find((s) => s.id === subjectId) : undefined;
+  const selectedSubject = subjectId
+    ? subjects.find((subject) => subject.id === subjectId)
+    : undefined;
   const chapters = selectedSubject?.chapters ?? [];
-  const selectedChapter = chapterId ? chapters.find((c) => c.id === chapterId) : undefined;
+  const selectedChapter = chapterId
+    ? chapters.find((chapter) => chapter.id === chapterId)
+    : undefined;
   const topics = selectedChapter?.topics ?? [];
 
-  const activeCount =
-    FILTER_PARAMS.filter((key) => searchParams.get(key)).length;
+  const activeCount = [
+    initialSubjectId,
+    initialChapterId,
+    initialTopicId,
+    type,
+    difficulty,
+    priority,
+    syllabus,
+  ].filter(Boolean).length;
 
-  const apply = (updates: Record<string, string>, removals: string[]) => {
-    const params = new URLSearchParams(searchParams.toString());
-    for (const [key, value] of Object.entries(updates)) params.set(key, value);
-    for (const key of removals) params.delete(key);
+  const handleSubjectChange = (value: string) => {
+    setSubjectId(value);
+    setChapterId("");
+    setTopicId("");
+  };
+
+  const handleChapterChange = (value: string) => {
+    setChapterId(value);
+    setTopicId("");
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const params = new URLSearchParams();
+    for (const key of FILTER_FIELDS) {
+      const value = String(formData.get(key) ?? "").trim();
+      if (value) params.set(key, value);
+    }
     const query = params.toString();
-    router.push(query ? `?${query}` : "/teacher/review");
-  };
-
-  const setSubject = (id: string) => {
-    if (id) apply({ subjectId: id }, ["chapterId", "topicId"]);
-    else apply({}, ["subjectId", "chapterId", "topicId"]);
-  };
-
-  const setChapter = (id: string) => {
-    if (id) apply({ chapterId: id }, ["topicId"]);
-    else apply({}, ["chapterId", "topicId"]);
-  };
-
-  const setTopic = (id: string) => {
-    if (id) apply({ topicId: id }, []);
-    else apply({}, ["topicId"]);
-  };
-
-  const setChoice = (
-    key: "type" | "difficulty" | "priority" | "syllabus",
-    value: string,
-  ) => {
-    if (value) apply({ [key]: value }, []);
-    else apply({}, [key]);
-  };
-
-  const clear = () => {
-    router.push("/teacher/review");
+    router.push(query ? `/teacher/review?${query}` : "/teacher/review");
   };
 
   return (
-    <div className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <form
+      onSubmit={handleSubmit}
+      className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+    >
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <label
@@ -98,8 +104,9 @@ export function TeacherReviewFilters({
           </label>
           <select
             id="filter-subject"
-            value={subjectId ?? ""}
-            onChange={(event) => setSubject(event.target.value)}
+            name="subjectId"
+            value={subjectId}
+            onChange={(event) => handleSubjectChange(event.target.value)}
             className="select w-full"
           >
             <option value="">All subjects</option>
@@ -121,8 +128,9 @@ export function TeacherReviewFilters({
           </label>
           <select
             id="filter-chapter"
-            value={chapterId ?? ""}
-            onChange={(event) => setChapter(event.target.value)}
+            name="chapterId"
+            value={chapterId}
+            onChange={(event) => handleChapterChange(event.target.value)}
             className="select w-full"
             disabled={!subjectId}
           >
@@ -144,8 +152,9 @@ export function TeacherReviewFilters({
           </label>
           <select
             id="filter-topic"
-            value={topicId ?? ""}
-            onChange={(event) => setTopic(event.target.value)}
+            name="topicId"
+            value={topicId}
+            onChange={(event) => setTopicId(event.target.value)}
             className="select w-full"
             disabled={!chapterId}
           >
@@ -167,8 +176,8 @@ export function TeacherReviewFilters({
           </label>
           <select
             id="filter-type"
-            value={type ?? ""}
-            onChange={(event) => setChoice("type", event.target.value)}
+            name="type"
+            defaultValue={type ?? ""}
             className="select w-full"
           >
             <option value="">All types</option>
@@ -187,8 +196,8 @@ export function TeacherReviewFilters({
           </label>
           <select
             id="filter-difficulty"
-            value={difficulty ?? ""}
-            onChange={(event) => setChoice("difficulty", event.target.value)}
+            name="difficulty"
+            defaultValue={difficulty ?? ""}
             className="select w-full"
           >
             <option value="">All difficulties</option>
@@ -207,8 +216,8 @@ export function TeacherReviewFilters({
           </label>
           <select
             id="filter-priority"
-            value={priority ?? ""}
-            onChange={(event) => setChoice("priority", event.target.value)}
+            name="priority"
+            defaultValue={priority ?? ""}
             className="select w-full"
           >
             <option value="">All classifications</option>
@@ -227,8 +236,8 @@ export function TeacherReviewFilters({
           </label>
           <select
             id="filter-syllabus"
-            value={syllabus ?? ""}
-            onChange={(event) => setChoice("syllabus", event.target.value)}
+            name="syllabus"
+            defaultValue={syllabus ?? ""}
             className="select w-full"
           >
             <option value="">All Full or ALP</option>
@@ -238,21 +247,26 @@ export function TeacherReviewFilters({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
         <p className="text-xs text-slate-500">
           {activeCount > 0
             ? `${activeCount} filter${activeCount === 1 ? "" : "s"} applied`
             : "Showing all questions"}
         </p>
-        <button
-          type="button"
-          onClick={clear}
-          disabled={activeCount === 0}
-          className="btn-ghost !px-3 !py-1.5 text-xs"
-        >
-          Clear filters
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {activeCount > 0 ? (
+            <Link
+              href="/teacher/review"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-indigo-600"
+            >
+              <X className="h-3.5 w-3.5" /> Clear filters
+            </Link>
+          ) : null}
+          <button type="submit" className="btn-primary">
+            Apply filters
+          </button>
+        </div>
       </div>
-    </div>
+    </form>
   );
 }

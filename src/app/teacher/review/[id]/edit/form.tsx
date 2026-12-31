@@ -6,11 +6,13 @@ import { teacherUpdateQuestion, verifyQuestion } from "@/actions/teachers";
 import {
   DifficultyPicker,
   PriorityPicker,
+  SyllabusPicker,
 } from "@/components/classification-pickers";
 import {
   DifficultyBadge,
   PageHeader,
   PriorityBadge,
+  SyllabusBadge,
   TypeBadge,
 } from "@/components/ui";
 
@@ -31,6 +33,7 @@ type QuestionInitial = {
   difficulty: string;
   difficultyLocked: boolean;
   priority: string;
+  syllabus: string;
   verified: boolean;
 };
 
@@ -64,6 +67,7 @@ export default function TeacherEditQuestionForm({
     initial.difficulty || "moderate",
   );
   const [priority, setPriority] = useState(initial.priority || "normal");
+  const [syllabus, setSyllabus] = useState(initial.syllabus || "full");
   const [type] = useState(initial.type);
 
   return (
@@ -84,6 +88,7 @@ export default function TeacherEditQuestionForm({
             <TypeBadge type={type} />
             <DifficultyBadge difficulty={difficulty} />
             <PriorityBadge priority={priority} />
+            <SyllabusBadge syllabus={syllabus} />
             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${
               isVerified
                 ? "bg-emerald-50 text-emerald-700"
@@ -343,6 +348,12 @@ export default function TeacherEditQuestionForm({
                 Classification
               </span>
               <PriorityPicker value={priority} onChange={setPriority} />
+            </div>
+            <div>
+              <span className="block text-xs font-semibold text-slate-500 uppercase mb-2">
+                Full or ALP
+              </span>
+              <SyllabusPicker value={syllabus} onChange={setSyllabus} />
             </div>
             <div>
               <label className="flex items-center gap-2 cursor-pointer">

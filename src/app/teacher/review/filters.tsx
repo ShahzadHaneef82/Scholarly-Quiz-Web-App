@@ -17,6 +17,7 @@ const FILTER_PARAMS = [
   "type",
   "difficulty",
   "priority",
+  "syllabus",
   "q",
 ] as const;
 
@@ -28,6 +29,7 @@ export function TeacherReviewFilters({
   type,
   difficulty,
   priority,
+  syllabus,
 }: {
   subjects: Subject[];
   subjectId?: string | null;
@@ -36,6 +38,7 @@ export function TeacherReviewFilters({
   type?: string | null;
   difficulty?: string | null;
   priority?: string | null;
+  syllabus?: string | null;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -71,7 +74,10 @@ export function TeacherReviewFilters({
     else apply({}, ["topicId"]);
   };
 
-  const setChoice = (key: "type" | "difficulty" | "priority", value: string) => {
+  const setChoice = (
+    key: "type" | "difficulty" | "priority" | "syllabus",
+    value: string,
+  ) => {
     if (value) apply({ [key]: value }, []);
     else apply({}, [key]);
   };
@@ -209,6 +215,25 @@ export function TeacherReviewFilters({
             <option value="board">Board</option>
             <option value="important">Important</option>
             <option value="normal">Normal</option>
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="filter-syllabus"
+            className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+          >
+            Full or ALP
+          </label>
+          <select
+            id="filter-syllabus"
+            value={syllabus ?? ""}
+            onChange={(event) => setChoice("syllabus", event.target.value)}
+            className="select w-full"
+          >
+            <option value="">All Full or ALP</option>
+            <option value="full">Full</option>
+            <option value="alp">ALP</option>
           </select>
         </div>
       </div>

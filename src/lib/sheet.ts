@@ -1,5 +1,6 @@
 import type { Difficulty, QuestionType } from "@/lib/difficulty";
 import type { QuestionPriority } from "@/lib/question-priority";
+import type { QuestionSyllabus } from "@/lib/question-syllabus";
 
 export class SheetError extends Error {
   row?: number;
@@ -120,6 +121,9 @@ const HEADER_ALIASES: Record<string, string> = {
   questionpriority: "priority",
   questionclassification: "priority",
   category: "priority",
+  syllabus: "syllabus",
+  fullalp: "syllabus",
+  fulloralp: "syllabus",
   lockdifficulty: "lock_difficulty",
   difficultylocked: "lock_difficulty",
   lock: "lock_difficulty",
@@ -334,6 +338,14 @@ export function parsePriorityCell(value: string): QuestionPriority | null {
   if (["normal", "regular", "standard", "normalquestion"].includes(key)) {
     return "normal";
   }
+  return null;
+}
+
+export function parseSyllabusCell(value: string): QuestionSyllabus | null {
+  const key = headerKey(value);
+  if (!key) return "full";
+  if (["full", "fullsyllabus", "complete", "all"].includes(key)) return "full";
+  if (["alp", "alpsyllabus", "alpquestion"].includes(key)) return "alp";
   return null;
 }
 

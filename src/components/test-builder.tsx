@@ -40,6 +40,7 @@ import type { HierarchyClass } from "@/lib/hierarchy";
 import {
   DifficultyBadge,
   PriorityBadge,
+  SyllabusBadge,
   TypeBadge,
 } from "@/components/ui";
 import { formatMarks } from "@/lib/format";
@@ -60,6 +61,7 @@ export type BuilderQuestion = {
   type: string;
   difficulty: string;
   priority: string;
+  syllabus: string;
   marks: number;
   classId: string;
   className: string;
@@ -148,6 +150,7 @@ export function TestBuilder({
   const [manualType, setManualType] = useState("");
   const [manualDifficulty, setManualDifficulty] = useState("");
   const [manualPriority, setManualPriority] = useState("");
+  const [manualSyllabus, setManualSyllabus] = useState("");
   const [localError, setLocalError] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
   const closePreview = useCallback(() => setPreviewOpen(false), []);
@@ -283,6 +286,7 @@ export function TestBuilder({
       if (manualType && question.type !== manualType) return false;
       if (manualDifficulty && question.difficulty !== manualDifficulty) return false;
       if (manualPriority && question.priority !== manualPriority) return false;
+      if (manualSyllabus && question.syllabus !== manualSyllabus) return false;
       if (manualSearch) {
         const needle = manualSearch.toLowerCase();
         const matches =
@@ -298,6 +302,7 @@ export function TestBuilder({
     manualType,
     manualDifficulty,
     manualPriority,
+    manualSyllabus,
     manualSearch,
   ]);
 
@@ -1060,7 +1065,7 @@ export function TestBuilder({
             </div>
           ) : (
             <div className="mt-5">
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <div className="relative flex-1">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
@@ -1100,6 +1105,15 @@ export function TestBuilder({
                   <option value="important">Important</option>
                   <option value="normal">Normal</option>
                 </select>
+                <select
+                  className="select sm:w-36"
+                  value={manualSyllabus}
+                  onChange={(event) => setManualSyllabus(event.target.value)}
+                >
+                  <option value="">All Full or ALP</option>
+                  <option value="full">Full</option>
+                  <option value="alp">ALP</option>
+                </select>
               </div>
 
               <div className="mt-3 max-h-80 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/60 p-2">
@@ -1126,6 +1140,7 @@ export function TestBuilder({
                           <TypeBadge type={question.type} />
                           <DifficultyBadge difficulty={question.difficulty} />
                           <PriorityBadge priority={question.priority} />
+                          <SyllabusBadge syllabus={question.syllabus} />
                         </div>
                       </div>
                       <button
@@ -1185,6 +1200,7 @@ export function TestBuilder({
                       <TypeBadge type={question.type} />
                       <DifficultyBadge difficulty={question.difficulty} />
                       <PriorityBadge priority={question.priority} />
+                      <SyllabusBadge syllabus={question.syllabus} />
                       <span className="text-[11px] text-slate-400">
                         {question.marks} marks
                       </span>

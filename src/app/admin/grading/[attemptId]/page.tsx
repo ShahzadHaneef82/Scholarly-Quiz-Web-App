@@ -22,6 +22,7 @@ import {
   PriorityBadge,
   StatCard,
   StatusBadge,
+  SyllabusBadge,
   TypeBadge,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -217,6 +218,7 @@ export default async function GradeAttemptPage({
                     <TypeBadge type={question.type} />
                     <DifficultyBadge difficulty={question.difficulty} />
                     <PriorityBadge priority={question.priority} />
+                    <SyllabusBadge syllabus={question.syllabus} />
                   </div>
                   <div className="flex items-center gap-3 text-xs text-slate-500">
                     <span>{formatMarks(marks)} marks</span>

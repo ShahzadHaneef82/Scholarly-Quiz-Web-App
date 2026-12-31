@@ -25,7 +25,9 @@ function ChoiceGroup({
     <div
       role="radiogroup"
       aria-label={label}
-      className={`grid grid-cols-3 ${compact ? "gap-1" : "gap-2"}`}
+      className={`grid ${
+        options.length === 2 ? "grid-cols-2" : "grid-cols-3"
+      } ${compact ? "gap-1" : "gap-2"}`}
     >
       {options.map((option) => {
         const selected = value === option.value;
@@ -94,6 +96,19 @@ const PRIORITY_OPTIONS: PickerOption[] = [
   },
 ];
 
+const SYLLABUS_OPTIONS: PickerOption[] = [
+  {
+    value: "full",
+    label: "Full",
+    activeClass: "border-sky-500 bg-sky-50 text-sky-800",
+  },
+  {
+    value: "alp",
+    label: "ALP",
+    activeClass: "border-rose-500 bg-rose-50 text-rose-800",
+  },
+];
+
 export function DifficultyPicker({
   value,
   onChange,
@@ -130,6 +145,27 @@ export function PriorityPicker({
       label="Classification"
       value={value}
       options={PRIORITY_OPTIONS}
+      onChange={onChange}
+      compact={compact}
+    />
+  );
+}
+
+export function SyllabusPicker({
+  value,
+  onChange,
+  compact = false,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  compact?: boolean;
+}) {
+  return (
+    <ChoiceGroup
+      name="syllabus"
+      label="Full or ALP"
+      value={value}
+      options={SYLLABUS_OPTIONS}
       onChange={onChange}
       compact={compact}
     />

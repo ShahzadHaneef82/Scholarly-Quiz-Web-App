@@ -10,6 +10,7 @@ import {
   parsePriorityCell,
   parseQuestionTypeCell,
   parseSheet,
+  parseSyllabusCell,
 } from "./sheet";
 
 describe("parseSheet", () => {
@@ -83,6 +84,24 @@ Class 9,Mathematics,Algebra,Linear Equations,mcq,Solve for x.,x کو حل کری
     expect(sheet.rows[0].values.option_b_urdu).toBe("6");
   });
 
+  it("accepts Full or ALP header aliases", () => {
+    const csv = `class,subject,chapter,topic,type,question,priority,Full or ALP
+Class 9,Mathematics,Algebra,Linear Equations,mcq,Solve for x.,board,ALP`;
+
+    const sheet = parseSheet(csv, [
+      "class",
+      "subject",
+      "chapter",
+      "topic",
+      "type",
+      "question",
+    ]);
+
+    expect(sheet.headers).toContain("syllabus");
+    expect(sheet.rows[0].values.priority).toBe("board");
+    expect(sheet.rows[0].values.syllabus).toBe("ALP");
+  });
+
   it("rejects a missing required column", () => {
     expect(() =>
       parseSheet("class,subject\nClass 9,Mathematics", ["class", "subject", "chapter"]),
@@ -137,6 +156,15 @@ describe("sheet value parsers", () => {
     expect(parsePriorityCell("unclassified")).toBeNull();
   });
 
+  it("normalizes Full or ALP values", () => {
+    expect(parseSyllabusCell("")).toBe("full");
+    expect(parseSyllabusCell("Full")).toBe("full");
+    expect(parseSyllabusCell("Full syllabus")).toBe("full");
+    expect(parseSyllabusCell("ALP")).toBe("alp");
+    expect(parseSyllabusCell("Alp syllabus")).toBe("alp");
+    expect(parseSyllabusCell("other")).toBeNull();
+  });
+
   it("matches correct options by letter, number or exact text", () => {
     const options = ["5", "6", "7", "8"];
 
@@ -183,6 +211,7 @@ describe("downloadable templates", () => {
     expect(sheet.rows).toHaveLength(7);
     expect(sheet.headers).toContain("question_urdu");
     expect(sheet.headers).toContain("priority");
+    expect(sheet.headers).toContain("syllabus");
     expect(sheet.rows[0].values).toMatchObject({
       type: "mcq",
       option_a: "5",
@@ -191,11 +220,13 @@ describe("downloadable templates", () => {
       option_d: "8",
       correct_option: "C",
       priority: "board",
+      syllabus: "full",
       model_answer: "",
       question_urdu: "x + 5 = 12 کو حل کریں۔",
       explanation_urdu: "پانچ دونوں طرف سے نکالیں۔",
     });
     expect(sheet.rows[1].values.priority).toBe("important");
+    expect(sheet.rows[1].values.syllabus).toBe("alp");
     expect(sheet.rows[2].values.priority).toBe("normal");
     expect(sheet.rows[1].values.explanation).toBe(
       "Add 7 to both sides, then divide by 3.",

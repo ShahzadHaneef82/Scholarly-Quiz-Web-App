@@ -13,6 +13,7 @@ type QuestionFilterValues = {
   type?: string;
   difficulty?: string;
   priority?: string;
+  syllabus?: string;
   q?: string;
 };
 
@@ -178,6 +179,16 @@ export function QuestionFilters({
           <option value="board">Board</option>
           <option value="important">Important</option>
           <option value="normal">Normal</option>
+        </select>
+
+        <select
+          name="syllabus"
+          className="select"
+          defaultValue={initial.syllabus ?? ""}
+        >
+          <option value="">All Full or ALP</option>
+          <option value="full">Full</option>
+          <option value="alp">ALP</option>
         </select>
 
         <input

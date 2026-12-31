@@ -20,6 +20,7 @@ import {
   EmptyState,
   PageHeader,
   PriorityBadge,
+  SyllabusBadge,
   TypeBadge,
 } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/submit-button";
@@ -39,6 +40,7 @@ type Search = {
   type?: string;
   difficulty?: string;
   priority?: string;
+  syllabus?: string;
   q?: string;
   success?: string;
   error?: string;
@@ -107,6 +109,7 @@ export default async function QuestionsPage({
           params.type,
           params.difficulty,
           params.priority,
+          params.syllabus,
           params.q,
         ].join("|")}
         hierarchy={hierarchy}
@@ -118,6 +121,7 @@ export default async function QuestionsPage({
           type: params.type,
           difficulty: params.difficulty,
           priority: params.priority,
+          syllabus: params.syllabus,
           q: params.q,
         }}
         filtered={filtered}
@@ -159,6 +163,7 @@ export default async function QuestionsPage({
                 <th>Type</th>
                 <th>Difficulty</th>
                 <th>Classification</th>
+                <th>Full or ALP</th>
                 <th>Marks</th>
                 <th>Performance</th>
                 <th className="text-right">Actions</th>
@@ -204,6 +209,9 @@ export default async function QuestionsPage({
                   </td>
                   <td>
                     <PriorityBadge priority={question.priority} />
+                  </td>
+                  <td>
+                    <SyllabusBadge syllabus={question.syllabus} />
                   </td>
                   <td className="whitespace-nowrap font-medium">
                     {question.marks}

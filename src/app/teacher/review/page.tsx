@@ -18,6 +18,7 @@ type Search = {
   type?: string;
   difficulty?: string;
   priority?: string;
+  syllabus?: string;
   q?: string;
   success?: string;
   error?: string;
@@ -68,6 +69,7 @@ export default async function TeacherReviewPage({
       ...(params.type ? { type: params.type } : {}),
       ...(params.difficulty ? { difficulty: params.difficulty } : {}),
       ...(params.priority ? { priority: params.priority } : {}),
+      ...(params.syllabus ? { syllabus: params.syllabus } : {}),
       ...(params.q
         ? {
             OR: [
@@ -135,6 +137,7 @@ export default async function TeacherReviewPage({
         type={params.type ?? undefined}
         difficulty={params.difficulty ?? undefined}
         priority={params.priority ?? undefined}
+        syllabus={params.syllabus ?? undefined}
       />
 
       <div className="mb-5 card p-4">
@@ -345,6 +348,7 @@ export default async function TeacherReviewPage({
                     questionId={question.id}
                     initialDifficulty={question.difficulty}
                     initialPriority={question.priority}
+                    initialSyllabus={question.syllabus}
                   />
                 </div>
 

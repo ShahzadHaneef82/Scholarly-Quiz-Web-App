@@ -16,6 +16,7 @@ export async function GET(request: NextRequest) {
     type: searchParams.get("type") || undefined,
     difficulty: searchParams.get("difficulty") || undefined,
     priority: searchParams.get("priority") || undefined,
+    syllabus: searchParams.get("syllabus") || undefined,
     q: searchParams.get("q") || undefined,
   });
 

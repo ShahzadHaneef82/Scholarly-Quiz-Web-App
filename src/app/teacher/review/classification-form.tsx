@@ -5,19 +5,23 @@ import { teacherUpdateQuestionClassification } from "@/actions/teachers";
 import {
   DifficultyPicker,
   PriorityPicker,
+  SyllabusPicker,
 } from "@/components/classification-pickers";
 
 export function ReviewClassificationForm({
   questionId,
   initialDifficulty,
   initialPriority,
+  initialSyllabus,
 }: {
   questionId: string;
   initialDifficulty: string;
   initialPriority: string;
+  initialSyllabus: string;
 }) {
   const [difficulty, setDifficulty] = useState(initialDifficulty || "moderate");
   const [priority, setPriority] = useState(initialPriority || "normal");
+  const [syllabus, setSyllabus] = useState(initialSyllabus || "full");
   const [message, setMessage] = useState<{
     type: "success" | "error";
     text: string;
@@ -32,6 +36,7 @@ export function ReviewClassificationForm({
         questionId,
         difficulty,
         priority,
+        syllabus,
       });
       if (result.error) {
         setMessage({ type: "error", text: result.error });
@@ -68,6 +73,19 @@ export function ReviewClassificationForm({
           value={priority}
           onChange={(value) => {
             setPriority(value);
+            setMessage(null);
+          }}
+        />
+      </div>
+      <div className="flex items-center gap-1.5">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+          Full or ALP
+        </span>
+        <SyllabusPicker
+          compact
+          value={syllabus}
+          onChange={(value) => {
+            setSyllabus(value);
             setMessage(null);
           }}
         />

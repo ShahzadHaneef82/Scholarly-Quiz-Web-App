@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/submit-button";
 import {
   DifficultyPicker,
   PriorityPicker,
+  SyllabusPicker,
 } from "@/components/classification-pickers";
 import type { HierarchyClass } from "@/lib/hierarchy";
 
@@ -28,6 +29,7 @@ export type QuestionInitial = {
   difficulty: string;
   difficultyLocked: boolean;
   priority: string;
+  syllabus: string;
 };
 
 const initialState: QuestionFormState = {};
@@ -85,6 +87,7 @@ export function QuestionForm({
   const [locked, setLocked] = useState(initial?.difficultyLocked ?? false);
   const [difficulty, setDifficulty] = useState(initial?.difficulty ?? "moderate");
   const [priority, setPriority] = useState(initial?.priority ?? "normal");
+  const [syllabus, setSyllabus] = useState(initial?.syllabus ?? "full");
 
   const selectedClass = useMemo(
     () => hierarchy.find((item) => item.id === classId),
@@ -478,7 +481,9 @@ export function QuestionForm({
 
       <div className="space-y-6">
         <div className="card card-pad">
-          <h2 className="section-title">Marking, difficulty & classification</h2>
+          <h2 className="section-title">
+            Marking, difficulty & classification
+          </h2>
           <div className="mt-5 space-y-4">
             <div>
               <label className="label" htmlFor="marks">Marks</label>
@@ -507,6 +512,14 @@ export function QuestionForm({
               <p className="hint">
                 Classify the question as Board, Important, or Normal. New
                 questions default to Normal.
+              </p>
+            </div>
+            <div>
+              <span className="label">Full or ALP</span>
+              <SyllabusPicker value={syllabus} onChange={setSyllabus} />
+              <p className="hint">
+                Classify the question as Full or ALP. New questions default to
+                Full.
               </p>
             </div>
 

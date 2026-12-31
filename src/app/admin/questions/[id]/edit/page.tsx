@@ -11,6 +11,7 @@ import {
   DifficultyBadge,
   PageHeader,
   PriorityBadge,
+  SyllabusBadge,
   TypeBadge,
 } from "@/components/ui";
 import { formatDateTime, formatPercent, parseOptions } from "@/lib/format";
@@ -65,6 +66,7 @@ export default async function EditQuestionPage({
             <TypeBadge type={question.type} />
             <DifficultyBadge difficulty={question.difficulty} />
             <PriorityBadge priority={question.priority} />
+            <SyllabusBadge syllabus={question.syllabus} />
             {question.difficultyLocked ? (
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
                 <LockKeyhole className="h-3.5 w-3.5" /> Locked
@@ -150,6 +152,7 @@ export default async function EditQuestionPage({
           difficulty: question.difficulty,
           difficultyLocked: question.difficultyLocked,
           priority: question.priority,
+          syllabus: question.syllabus,
         }}
       />
 

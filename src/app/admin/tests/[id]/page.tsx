@@ -34,6 +34,7 @@ import {
   PriorityBadge,
   StatCard,
   StatusBadge,
+  SyllabusBadge,
   TypeBadge,
 } from "@/components/ui";
 import { ConfirmSubmit, SubmitButton } from "@/components/submit-button";
@@ -321,6 +322,7 @@ export default async function TestDetailPage({
                             <TypeBadge type={question.type} />
                             <DifficultyBadge difficulty={question.difficulty} />
                             <PriorityBadge priority={question.priority} />
+                            <SyllabusBadge syllabus={question.syllabus} />
                             <span className="text-xs text-slate-400">
                               {formatMarks(marks)} marks · {question.attemptCount} attempts
                               {question.pValue != null

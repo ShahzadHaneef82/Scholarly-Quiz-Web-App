@@ -6,6 +6,7 @@ import { z } from "zod";
 import { hashPassword, requireAdmin, requireTeacher } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { QUESTION_PRIORITY_VALUES } from "@/lib/question-priority";
+import { QUESTION_SYLLABUS_VALUES } from "@/lib/question-syllabus";
 
 const createTeacherSchema = z.object({
   name: z.string().trim().min(2, "Enter the teacher's full name."),
@@ -35,6 +36,7 @@ const updateQuestionClassificationSchema = z.object({
   questionId: z.string().min(1),
   difficulty: z.enum(["easy", "moderate", "difficult"]),
   priority: z.enum(QUESTION_PRIORITY_VALUES).default("normal"),
+  syllabus: z.enum(QUESTION_SYLLABUS_VALUES).default("full"),
 });
 
 const updateQuestionSchema = z.object({
@@ -47,6 +49,7 @@ const updateQuestionSchema = z.object({
   difficulty: z.enum(["easy", "moderate", "difficult"]),
   difficultyLocked: z.boolean(),
   priority: z.enum(QUESTION_PRIORITY_VALUES).default("normal"),
+  syllabus: z.enum(QUESTION_SYLLABUS_VALUES).default("full"),
   options: z.array(z.string().trim()).optional(),
   optionsUrdu: z.array(z.string().trim()).optional(),
   correctOption: z.string().optional(),
@@ -354,6 +357,7 @@ export async function teacherUpdateQuestion(
     difficulty: String(formData.get("difficulty") ?? "moderate"),
     difficultyLocked: formData.get("difficultyLocked") === "on",
     priority: String(formData.get("priority") ?? "normal"),
+    syllabus: String(formData.get("syllabus") ?? "full"),
     options: parseOptions(formData.get("optionsJson")),
     optionsUrdu: parseOptions(formData.get("optionsUrduJson")),
     correctOption: String(formData.get("correctOption") ?? ""),
@@ -444,6 +448,7 @@ export async function teacherUpdateQuestion(
       difficulty: data.difficulty,
       difficultyLocked: data.difficultyLocked,
       priority: data.priority,
+      syllabus: data.syllabus,
       options,
       optionsUrdu,
       correctOption,
@@ -466,12 +471,15 @@ export async function teacherUpdateQuestionClassification(input: {
   questionId: string;
   difficulty: string;
   priority: string;
+  syllabus: string;
 }): Promise<{ error?: string; success?: boolean }> {
   await requireTeacher();
 
   const parsed = updateQuestionClassificationSchema.safeParse(input);
   if (!parsed.success) {
-    return { error: "Choose a valid difficulty and classification." };
+    return {
+      error: "Choose a valid difficulty, classification, and Full or ALP.",
+    };
   }
 
   const data = parsed.data;
@@ -504,6 +512,7 @@ export async function teacherUpdateQuestionClassification(input: {
     data: {
       difficulty: data.difficulty,
       priority: data.priority,
+      syllabus: data.syllabus,
     },
   });
 

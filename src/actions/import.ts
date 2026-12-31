@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import type { Difficulty, QuestionType } from "@/lib/difficulty";
 import { TYPE_LABELS } from "@/lib/format";
 import type { QuestionPriority } from "@/lib/question-priority";
+import type { QuestionSyllabus } from "@/lib/question-syllabus";
 import {
   SheetError,
   cleanCell,
@@ -17,6 +18,7 @@ import {
   parsePriorityCell,
   parseQuestionTypeCell,
   parseSheet,
+  parseSyllabusCell,
   type ParsedSheet,
 } from "@/lib/sheet";
 
@@ -101,6 +103,7 @@ type QuestionDraft = {
   marks: number;
   difficulty: Difficulty;
   priority: QuestionPriority;
+  syllabus: QuestionSyllabus;
   difficultyLocked: boolean;
   duplicateKey: string;
 };
@@ -600,6 +603,7 @@ function readQuestionDrafts(sheet: ParsedSheet, classes: ClassNode[]) {
     const marks = parseMarksCell(row.values.marks ?? "");
     const difficulty = parseDifficultyCell(row.values.difficulty ?? "");
     const priority = parsePriorityCell(row.values.priority ?? "");
+    const syllabus = parseSyllabusCell(row.values.syllabus ?? "");
     const difficultyLocked = parseLockCell(row.values.lock_difficulty ?? "");
     const messages: string[] = [];
 
@@ -628,6 +632,9 @@ function readQuestionDrafts(sheet: ParsedSheet, classes: ClassNode[]) {
     }
     if (priority == null) {
       messages.push("Classification must be board, important, or normal.");
+    }
+    if (syllabus == null) {
+      messages.push("Full or ALP must be Full or ALP.");
     }
     if (difficultyLocked == null) {
       messages.push("Lock difficulty must be yes or no.");
@@ -755,6 +762,7 @@ function readQuestionDrafts(sheet: ParsedSheet, classes: ClassNode[]) {
       marks == null ||
       !difficulty ||
       !priority ||
+      !syllabus ||
       difficultyLocked == null
     ) {
       issues.push({
@@ -787,6 +795,7 @@ function readQuestionDrafts(sheet: ParsedSheet, classes: ClassNode[]) {
       marks,
       difficulty,
       priority,
+      syllabus,
       difficultyLocked,
       duplicateKey: `${topicId}|${cleanCell(prompt || promptUrdu).toLowerCase()}`,
     };
@@ -914,6 +923,7 @@ export async function importQuestionSheet(
         marks: draft.marks,
         difficulty: draft.difficulty,
         priority: draft.priority,
+        syllabus: draft.syllabus,
         difficultyLocked: draft.difficultyLocked,
         difficultySource: "admin",
         createdById: admin.id,

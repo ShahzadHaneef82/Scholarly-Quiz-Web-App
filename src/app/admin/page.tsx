@@ -19,6 +19,7 @@ import {
   PriorityBadge,
   StatCard,
   StatusBadge,
+  SyllabusBadge,
   TypeBadge,
 } from "@/components/ui";
 import { formatDateTime, formatMarks, percent } from "@/lib/format";
@@ -346,6 +347,7 @@ export default async function AdminDashboardPage() {
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <DifficultyBadge difficulty={question.difficulty} />
                     <PriorityBadge priority={question.priority} />
+                    <SyllabusBadge syllabus={question.syllabus} />
                     <span className="text-[11px] text-slate-400">
                       {question.attemptCount} attempts
                     </span>

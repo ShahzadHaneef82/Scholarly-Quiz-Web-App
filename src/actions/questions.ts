@@ -11,6 +11,7 @@ import {
   normalizeQuestionType,
 } from "@/lib/difficulty";
 import { QUESTION_PRIORITY_VALUES } from "@/lib/question-priority";
+import { QUESTION_SYLLABUS_VALUES } from "@/lib/question-syllabus";
 
 export type QuestionFormState = { error?: string };
 
@@ -27,6 +28,7 @@ const baseSchema = z.object({
   difficulty: z.enum(["easy", "moderate", "difficult"]),
   difficultyLocked: z.boolean(),
   priority: z.enum(QUESTION_PRIORITY_VALUES).default("normal"),
+  syllabus: z.enum(QUESTION_SYLLABUS_VALUES).default("full"),
   options: z.array(z.string().trim()).optional(),
   optionsUrdu: z.array(z.string().trim()).optional(),
   correctOption: z.string().optional(),
@@ -62,6 +64,7 @@ export async function saveQuestion(
     difficulty: String(formData.get("difficulty") ?? "moderate"),
     difficultyLocked: formData.get("difficultyLocked") === "on",
     priority: String(formData.get("priority") ?? "normal"),
+    syllabus: String(formData.get("syllabus") ?? "full"),
     options: parseOptions(formData.get("optionsJson")),
     optionsUrdu: parseOptions(formData.get("optionsUrduJson")),
     correctOption: String(formData.get("correctOption") ?? ""),
@@ -154,6 +157,7 @@ export async function saveQuestion(
         difficultyLocked: data.difficultyLocked,
         difficultySource: "admin",
         priority: data.priority,
+        syllabus: data.syllabus,
         options,
         optionsUrdu,
         correctOption,
@@ -197,6 +201,7 @@ export async function saveQuestion(
       difficultyLocked: data.difficultyLocked,
       difficultySource: "admin",
       priority: data.priority,
+      syllabus: data.syllabus,
       options,
       optionsUrdu,
       correctOption,

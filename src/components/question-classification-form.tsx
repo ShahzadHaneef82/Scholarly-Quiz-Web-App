@@ -1,23 +1,31 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { teacherUpdateQuestionClassification } from "@/actions/teachers";
 import {
   DifficultyPicker,
   PriorityPicker,
   SyllabusPicker,
 } from "@/components/classification-pickers";
 
-export function ReviewClassificationForm({
+type ClassificationUpdate = (input: {
+  questionId: string;
+  difficulty: string;
+  priority: string;
+  syllabus: string;
+}) => Promise<{ error?: string; success?: boolean }>;
+
+export function QuestionClassificationForm({
   questionId,
   initialDifficulty,
   initialPriority,
   initialSyllabus,
+  updateAction,
 }: {
   questionId: string;
   initialDifficulty: string;
   initialPriority: string;
   initialSyllabus: string;
+  updateAction: ClassificationUpdate;
 }) {
   const [difficulty, setDifficulty] = useState(initialDifficulty || "moderate");
   const [priority, setPriority] = useState(initialPriority || "normal");
@@ -32,7 +40,7 @@ export function ReviewClassificationForm({
     event.preventDefault();
     setMessage(null);
     startTransition(async () => {
-      const result = await teacherUpdateQuestionClassification({
+      const result = await updateAction({
         questionId,
         difficulty,
         priority,

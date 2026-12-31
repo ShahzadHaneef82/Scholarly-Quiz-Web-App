@@ -2,33 +2,31 @@ import Link from "next/link";
 import {
   FileQuestion,
   LockKeyhole,
-  Pencil,
   Plus,
   Sparkles,
-  Trash2,
   Upload,
 } from "lucide-react";
-import { deleteQuestion } from "@/actions/questions";
+import {
+  deleteQuestion,
+  updateQuestionClassification,
+  verifyQuestion,
+} from "@/actions/questions";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { getHierarchyTree } from "@/lib/hierarchy";
-import { BilingualText } from "@/components/bilingual-text";
 import { QuestionFilters } from "@/components/question-filters";
+import { QuestionReviewCard } from "@/components/question-review-card";
 import {
   Alert,
-  DifficultyBadge,
   EmptyState,
   PageHeader,
-  PriorityBadge,
-  SyllabusBadge,
-  TypeBadge,
 } from "@/components/ui";
-import { ConfirmSubmit } from "@/components/submit-button";
 import { formatPercent } from "@/lib/format";
 import {
   hasQuestionFilters,
   questionFilterWhere,
 } from "@/lib/question-filters";
+import { findDuplicateQuestionIds } from "@/lib/question-review";
 
 export const metadata = { title: "Question bank" };
 
@@ -70,13 +68,14 @@ export default async function QuestionsPage({
   ]);
 
   const filtered = hasQuestionFilters(params);
+  const duplicateIds = findDuplicateQuestionIds(questions);
 
   return (
     <>
       <PageHeader
         eyebrow="Question bank"
-        title="Questions"
-        description="Create quizzes, short answers, and long answers. Every question carries its own difficulty rating, classification, and performance history."
+        title="Review questions"
+        description="Review, verify, and edit questions across every class and subject. Duplicate questions within the same topic are flagged."
         action={
           <>
             <Link href="/admin/import?tab=questions" className="btn-secondary">
@@ -155,100 +154,46 @@ export default async function QuestionsPage({
           />
         </div>
       ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th className="w-[46%]">Question</th>
-                <th>Type</th>
-                <th>Difficulty</th>
-                <th>Classification</th>
-                <th>Full or ALP</th>
-                <th>Marks</th>
-                <th>Performance</th>
-                <th className="text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {questions.map((question) => (
-                <tr key={question.id}>
-                  <td>
-                    <p className="font-medium text-slate-900">
-                      <BilingualText
-                        clamp
-                        text={question.prompt}
-                        urdu={question.promptUrdu}
-                      />
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {question.topic.chapter.subject.class.name} ·{" "}
-                      {question.topic.chapter.subject.name} ·{" "}
-                      {question.topic.chapter.name} · {question.topic.name}
-                    </p>
-                  </td>
-                  <td>
-                    <TypeBadge type={question.type} />
-                  </td>
-                  <td>
-                    <div className="flex flex-col items-start gap-1">
-                      <DifficultyBadge difficulty={question.difficulty} />
-                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-                        {question.difficultyLocked ? (
-                          <>
-                            <LockKeyhole className="h-3 w-3" /> Locked
-                          </>
-                        ) : question.difficultySource === "auto" ? (
-                          <>
-                            <Sparkles className="h-3 w-3 text-indigo-400" /> Adaptive
-                          </>
-                        ) : (
-                          "Admin set"
-                        )}
-                      </span>
-                    </div>
-                  </td>
-                  <td>
-                    <PriorityBadge priority={question.priority} />
-                  </td>
-                  <td>
-                    <SyllabusBadge syllabus={question.syllabus} />
-                  </td>
-                  <td className="whitespace-nowrap font-medium">
-                    {question.marks}
-                  </td>
-                  <td>
-                    <div className="text-xs leading-5 text-slate-600">
-                      <p>{question.attemptCount} attempts</p>
-                      <p className="text-slate-400">
-                        p-value {formatPercent(
-                          question.pValue == null ? null : question.pValue * 100,
-                        )}
-                      </p>
-                    </div>
-                  </td>
-                  <td>
-                    <div className="flex items-center justify-end gap-1">
-                      <Link
-                        href={`/admin/questions/${question.id}/edit`}
-                        className="btn-ghost btn-sm"
-                      >
-                        <Pencil className="h-3.5 w-3.5" /> Edit
-                      </Link>
-                      <form action={deleteQuestion.bind(null, question.id)}>
-                        <ConfirmSubmit
-                          message="Delete this question? This cannot be undone."
-                          variant="ghost"
-                          className="!px-2 !py-1.5 text-red-600 hover:!bg-red-50"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </ConfirmSubmit>
-                      </form>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="space-y-3">
+          {questions.map((question) => (
+            <QuestionReviewCard
+              key={question.id}
+              question={question}
+              isDuplicate={duplicateIds.has(question.id)}
+              classificationAction={updateQuestionClassification}
+              verifyAction={verifyQuestion}
+              deleteAction={deleteQuestion.bind(null, question.id)}
+              editHref={`/admin/questions/${question.id}/edit`}
+              meta={
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                  <span className="font-medium text-slate-600">
+                    {question.marks} {question.marks === 1 ? "mark" : "marks"}
+                  </span>
+                  <span>
+                    {question.attemptCount} attempt
+                    {question.attemptCount === 1 ? "" : "s"}
+                  </span>
+                  <span>
+                    p-value{" "}
+                    {formatPercent(
+                      question.pValue == null ? null : question.pValue * 100,
+                    )}
+                  </span>
+                  {question.difficultyLocked ? (
+                    <span className="inline-flex items-center gap-1">
+                      <LockKeyhole className="h-3 w-3" /> Locked
+                    </span>
+                  ) : question.difficultySource === "auto" ? (
+                    <span className="inline-flex items-center gap-1">
+                      <Sparkles className="h-3 w-3 text-indigo-400" /> Adaptive
+                    </span>
+                  ) : (
+                    <span>Admin set</span>
+                  )}
+                </div>
+              }
+            />
+          ))}
         </div>
       )}
     </>

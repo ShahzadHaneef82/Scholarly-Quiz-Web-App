@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { useActionState, useCallback, useMemo, useState } from "react";
 import {
   AlertCircle,
   ArrowDown,
@@ -10,6 +11,7 @@ import {
   ChevronRight,
   ClipboardList,
   Clock3,
+  Eye,
   FileQuestion,
   Layers,
   ListChecks,
@@ -41,6 +43,7 @@ import {
   TypeBadge,
 } from "@/components/ui";
 import { formatMarks } from "@/lib/format";
+import { summarizeScope } from "@/lib/scope";
 import {
   includesNewStudents,
   isWholeClassAssignment,
@@ -52,6 +55,8 @@ export type BuilderQuestion = {
   prompt: string;
   promptUrdu: string;
   promptHtml: string;
+  options: string[];
+  optionsUrdu: string[];
   type: string;
   difficulty: string;
   priority: string;
@@ -72,6 +77,15 @@ export type BuilderStudent = {
   email: string;
   classId: string | null;
 };
+
+// The preview bundles KaTeX, so keep it out of the builder's initial JS.
+const StudentTestPreview = dynamic(
+  () =>
+    import("@/components/test-student-preview").then(
+      (mod) => mod.StudentTestPreview,
+    ),
+  { ssr: false },
+);
 
 const initialState: TestFormState = {};
 
@@ -135,6 +149,8 @@ export function TestBuilder({
   const [manualDifficulty, setManualDifficulty] = useState("");
   const [manualPriority, setManualPriority] = useState("");
   const [localError, setLocalError] = useState("");
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const closePreview = useCallback(() => setPreviewOpen(false), []);
 
   const selectedClass = hierarchy.find((item) => item.id === classId);
   const selectedSubject = selectedClass?.subjects.find((item) => item.id === subjectId);
@@ -181,6 +197,32 @@ export function TestBuilder({
     () => new Set(selectedScopeIds),
     [selectedScopeIds],
   );
+
+  const previewScopeLabel = useMemo(
+    () =>
+      summarizeScope(
+        scopeTopicOptions
+          .filter((topic) => selectedScopeSet.has(topic.id))
+          .map((topic) => ({
+            topic: {
+              id: topic.id,
+              name: topic.name,
+              chapter: {
+                id: topic.chapterId,
+                name: topic.chapterName,
+                subject: { id: topic.subjectId, name: topic.subjectName },
+              },
+            },
+          })),
+      ).label,
+    [scopeTopicOptions, selectedScopeSet],
+  );
+
+  const previewClassLabel = selectedClass
+    ? `${selectedClass.name}${
+        selectedClass.section ? ` — ${selectedClass.section}` : ""
+      }`
+    : "";
 
   const selectedScopeChapterCount = useMemo(
     () =>
@@ -1397,6 +1439,13 @@ export function TestBuilder({
           </div>
 
           <div className="mt-5 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="btn-secondary w-full"
+            >
+              <Eye className="h-4 w-4" /> View as student
+            </button>
             <SubmitButton
               name="intent"
               value="publish"
@@ -1438,6 +1487,24 @@ export function TestBuilder({
           <ChevronRight className="h-4 w-4" />
         </Link>
       </aside>
+
+      {previewOpen ? (
+        <StudentTestPreview
+          title={title}
+          instructions={instructions}
+          instructionsUrdu={instructionsUrdu}
+          classLabel={previewClassLabel}
+          scopeLabel={previewScopeLabel}
+          durationMinutes={durationMinutes}
+          shuffleQuestions={shuffleQuestions}
+          showAnswers={showAnswers}
+          availableFrom={availableFrom}
+          availableUntil={availableUntil}
+          questions={selected}
+          totalMarks={totalMarks}
+          onClose={closePreview}
+        />
+      ) : null}
     </form>
   );
 }

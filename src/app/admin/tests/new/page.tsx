@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { getHierarchyTree } from "@/lib/hierarchy";
 import { bilingualHtml } from "@/lib/bilingual-html";
+import { parseOptions } from "@/lib/format";
 import { BackLink, PageHeader } from "@/components/ui";
 import { TestBuilder, type BuilderQuestion, type BuilderStudent } from "@/components/test-builder";
 
@@ -40,6 +41,8 @@ export default async function NewTestPage() {
     promptHtml: bilingualHtml(question.prompt, question.promptUrdu, {
       clamp: true,
     }),
+    options: parseOptions(question.options),
+    optionsUrdu: parseOptions(question.optionsUrdu),
     type: question.type,
     difficulty: question.difficulty,
     priority: question.priority,

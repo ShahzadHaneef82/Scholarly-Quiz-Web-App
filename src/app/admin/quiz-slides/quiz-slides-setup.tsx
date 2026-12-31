@@ -9,21 +9,31 @@ export function QuizSlidesSetup({
   initialClassId,
   initialSubjectId,
   initialChapterId,
+  initialTopicId,
+  initialType,
+  initialSyllabus,
 }: {
   hierarchy: HierarchyClass[];
   initialClassId: string;
   initialSubjectId: string;
   initialChapterId: string;
+  initialTopicId: string;
+  initialType: string;
+  initialSyllabus: string;
 }) {
   const [classId, setClassId] = useState(initialClassId);
   const [subjectId, setSubjectId] = useState(initialSubjectId);
   const [chapterId, setChapterId] = useState(initialChapterId);
+  const [topicId, setTopicId] = useState(initialTopicId);
+  const [type, setType] = useState(initialType);
+  const [syllabus, setSyllabus] = useState(initialSyllabus);
 
   const selectedClass = hierarchy.find((item) => item.id === classId);
   const subjects = selectedClass?.subjects ?? [];
   const selectedSubject = subjects.find((item) => item.id === subjectId);
   const chapters = selectedSubject?.chapters ?? [];
   const selectedChapter = chapters.find((item) => item.id === chapterId);
+  const topics = selectedChapter?.topics ?? [];
 
   return (
     <form
@@ -47,6 +57,7 @@ export function QuizSlidesSetup({
               setClassId(event.target.value);
               setSubjectId("");
               setChapterId("");
+              setTopicId("");
             }}
             className="select w-full"
             required
@@ -75,6 +86,7 @@ export function QuizSlidesSetup({
             onChange={(event) => {
               setSubjectId(event.target.value);
               setChapterId("");
+              setTopicId("");
             }}
             className="select w-full"
             disabled={!selectedClass}
@@ -100,7 +112,10 @@ export function QuizSlidesSetup({
             id="slides-chapter"
             name="chapterId"
             value={chapterId}
-            onChange={(event) => setChapterId(event.target.value)}
+            onChange={(event) => {
+              setChapterId(event.target.value);
+              setTopicId("");
+            }}
             className="select w-full"
             disabled={!selectedSubject}
             required
@@ -113,12 +128,83 @@ export function QuizSlidesSetup({
             ))}
           </select>
         </div>
+
+        <div>
+          <label
+            htmlFor="slides-topic"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+          >
+            Topic
+          </label>
+          <select
+            id="slides-topic"
+            name="topicId"
+            value={topicId}
+            onChange={(event) => setTopicId(event.target.value)}
+            className="select w-full"
+            disabled={!selectedChapter}
+          >
+            <option value="">All topics</option>
+            {topics.map((topic) => (
+              <option key={topic.id} value={topic.id}>
+                {topic.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="slides-type"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+          >
+            Type
+          </label>
+          <select
+            id="slides-type"
+            name="type"
+            value={type}
+            onChange={(event) => setType(event.target.value)}
+            className="select w-full"
+          >
+            <option value="">All types</option>
+            <option value="mcq">Quiz (MCQ)</option>
+            <option value="short">Short answer</option>
+            <option value="long">Long answer</option>
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="slides-syllabus"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+          >
+            Full or ALP
+          </label>
+          <select
+            id="slides-syllabus"
+            name="syllabus"
+            value={syllabus}
+            onChange={(event) => setSyllabus(event.target.value)}
+            className="select w-full"
+          >
+            <option value="">All Full or ALP</option>
+            <option value="full">Full (Full + ALP)</option>
+            <option value="alp">ALP</option>
+          </select>
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
         <p className="text-xs text-slate-500">
           {selectedChapter
-            ? `Ready to present ${selectedChapter.name}.`
+            ? `Ready to present ${selectedChapter.name}${
+                topicId
+                  ? ` · ${
+                      topics.find((topic) => topic.id === topicId)?.name ?? ""
+                    }`
+                  : ""
+              }.`
             : "Choose a class, then a subject, then a chapter to load its questions."}
         </p>
         <button

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { getHierarchyTree } from "@/lib/hierarchy";
 import { parseOptions } from "@/lib/format";
+import { questionFilterWhere } from "@/lib/question-filters";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { QuizSlides } from "@/components/quiz-slides";
 import { QuizSlidesSetup } from "./quiz-slides-setup";
@@ -14,7 +15,13 @@ type Search = {
   classId?: string;
   subjectId?: string;
   chapterId?: string;
+  topicId?: string;
+  type?: string;
+  syllabus?: string;
 };
+
+const QUESTION_TYPES = ["mcq", "short", "long"] as const;
+const SYLLABUS_VALUES = ["full", "alp"] as const;
 
 export default async function QuizSlidesPage({
   searchParams,
@@ -32,14 +39,28 @@ export default async function QuizSlidesPage({
   const selectedChapter = selectedSubject?.chapters.find(
     (item) => item.id === params.chapterId,
   );
+  const selectedTopic = params.topicId
+    ? selectedChapter?.topics.find((item) => item.id === params.topicId)
+    : undefined;
+  const selectedType = QUESTION_TYPES.includes(
+    params.type as (typeof QUESTION_TYPES)[number],
+  )
+    ? params.type
+    : undefined;
+  const selectedSyllabus = SYLLABUS_VALUES.includes(
+    params.syllabus as (typeof SYLLABUS_VALUES)[number],
+  )
+    ? params.syllabus
+    : undefined;
 
   const questions = selectedChapter
     ? await db.question.findMany({
-        where: {
-          topic: {
-            chapterId: selectedChapter.id,
-          },
-        },
+        where: questionFilterWhere({
+          chapterId: selectedChapter.id,
+          topicId: selectedTopic?.id,
+          type: selectedType,
+          syllabus: selectedSyllabus,
+        }),
         orderBy: [{ topic: { name: "asc" } }, { createdAt: "asc" }],
         include: {
           topic: { select: { name: true } },
@@ -73,15 +94,30 @@ export default async function QuizSlidesPage({
     : "";
   const chapterLabel =
     selectedClass && selectedSubject && selectedChapter
-      ? `${classLabel} · ${selectedSubject.name} · ${selectedChapter.name}`
+      ? `${classLabel} · ${selectedSubject.name} · ${selectedChapter.name}${
+          selectedTopic ? ` · ${selectedTopic.name}` : ""
+        }`
       : "";
+  const hasSlideFilters = Boolean(
+    selectedTopic || selectedType || selectedSyllabus,
+  );
+  const chapterQuestionsQuery = selectedClass && selectedSubject && selectedChapter
+    ? new URLSearchParams({
+        classId: selectedClass.id,
+        subjectId: selectedSubject.id,
+        chapterId: selectedChapter.id,
+        ...(selectedTopic ? { topicId: selectedTopic.id } : {}),
+        ...(selectedType ? { type: selectedType } : {}),
+        ...(selectedSyllabus ? { syllabus: selectedSyllabus } : {}),
+      }).toString()
+    : "";
 
   return (
     <>
       <PageHeader
         eyebrow="Quiz preparation"
         title="Quiz slides"
-        description="Choose a class, subject, and chapter to present its questions as slides. Click a slide to reveal the correct answer."
+        description="Choose a class, subject, and chapter, then optionally narrow by topic, type, or Full or ALP. Click a slide to reveal the correct answer."
       />
 
       <QuizSlidesSetup
@@ -89,11 +125,17 @@ export default async function QuizSlidesPage({
           selectedClass?.id ?? "",
           selectedSubject?.id ?? "",
           selectedChapter?.id ?? "",
+          selectedTopic?.id ?? "",
+          selectedType ?? "",
+          selectedSyllabus ?? "",
         ].join("|")}
         hierarchy={hierarchy}
         initialClassId={selectedClass?.id ?? ""}
         initialSubjectId={selectedSubject?.id ?? ""}
         initialChapterId={selectedChapter?.id ?? ""}
+        initialTopicId={selectedTopic?.id ?? ""}
+        initialType={selectedType ?? ""}
+        initialSyllabus={selectedSyllabus ?? ""}
       />
 
       {selectedChapter && selectedClass && selectedSubject ? (
@@ -109,19 +151,25 @@ export default async function QuizSlidesPage({
                     {selectedChapter.name}
                   </h2>
                   <p className="mt-1 text-sm text-slate-500">
-                    {classLabel} · {selectedSubject.name} · {slides.length}{" "}
-                    question{slides.length === 1 ? "" : "s"}
+                    {classLabel} · {selectedSubject.name}
+                    {selectedTopic ? ` · ${selectedTopic.name}` : ""} ·{" "}
+                    {slides.length} question{slides.length === 1 ? "" : "s"}
                   </p>
                 </div>
                 <Link
-                  href={`/admin/questions?classId=${selectedClass.id}&subjectId=${selectedSubject.id}&chapterId=${selectedChapter.id}`}
+                  href={`/admin/questions?${chapterQuestionsQuery}`}
                   className="btn-secondary btn-sm"
                 >
                   View chapter questions
                 </Link>
               </div>
               <QuizSlides
-                key={selectedChapter.id}
+                key={[
+                  selectedChapter.id,
+                  selectedTopic?.id ?? "",
+                  selectedType ?? "",
+                  selectedSyllabus ?? "",
+                ].join("|")}
                 questions={slides}
                 chapterLabel={chapterLabel}
               />
@@ -130,8 +178,16 @@ export default async function QuizSlidesPage({
             <div className="card">
               <EmptyState
                 icon={Presentation}
-                title="No questions in this chapter"
-                description="Add questions to this chapter first, then come back to present them as quiz slides."
+                title={
+                  hasSlideFilters
+                    ? "No matching questions"
+                    : "No questions in this chapter"
+                }
+                description={
+                  hasSlideFilters
+                    ? "No questions match the selected topic, type, or Full or ALP filter. Try changing the filters above."
+                    : "Add questions to this chapter first, then come back to present them as quiz slides."
+                }
                 action={
                   <Link href="/admin/questions/new" className="btn-primary">
                     New question
@@ -150,9 +206,8 @@ export default async function QuizSlidesPage({
             Choose a chapter to begin
           </h2>
           <p className="mx-auto mt-1.5 max-w-lg text-sm leading-6 text-slate-500">
-            Slides include every question from the selected chapter across its
-            topics. Select a class, subject, and chapter above, then click
-            Show slides.
+            Slides include questions from the selected chapter. Narrow them by
+            topic, type, or Full or ALP, then click Show slides.
           </p>
         </div>
       )}

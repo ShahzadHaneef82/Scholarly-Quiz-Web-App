@@ -31,7 +31,12 @@ export default async function TeacherEditQuestionPage({
     include: {
       topic: {
         include: {
-          chapter: { include: { subject: { include: { class: true } } } },
+          chapter: {
+            include: {
+              subject: { include: { class: true } },
+              topics: { orderBy: { name: "asc" }, select: { id: true, name: true } },
+            },
+          },
         },
       },
       verifiedBy: { select: { name: true } },
@@ -80,6 +85,7 @@ export default async function TeacherEditQuestionPage({
   return (
     <TeacherEditQuestionForm
       initial={initial}
+      topics={question.topic.chapter.topics}
       subjectPath={`${question.topic.chapter.subject.name} · ${question.topic.chapter.name} · ${question.topic.name}`}
       isVerified={isVerified}
       verifiedByName={question.verifiedBy?.name ?? null}

@@ -39,18 +39,21 @@ type QuestionInitial = {
 
 export default function TeacherEditQuestionForm({
   initial,
+  topics,
   subjectPath,
   isVerified,
   verifiedByName,
   query,
 }: {
   initial: QuestionInitial;
+  topics: Array<{ id: string; name: string }>;
   subjectPath: string;
   isVerified: boolean;
   verifiedByName: string | null;
   query: { success?: string; error?: string };
 }) {
   const [state, formAction] = useActionState(teacherUpdateQuestion, {});
+  const [topicId, setTopicId] = useState(initial.topicId);
 
   const [options, setOptions] = useState<string[]>(
     initial.options.length ? initial.options : ["", "", "", ""],
@@ -124,7 +127,6 @@ export default function TeacherEditQuestionForm({
 
       <form action={formAction} className="space-y-6 max-w-2xl">
         <input type="hidden" name="id" value={initial.id} />
-        <input type="hidden" name="topicId" value={initial.topicId} />
         <input type="hidden" name="type" value={type} />
         <input
           type="hidden"
@@ -143,6 +145,31 @@ export default function TeacherEditQuestionForm({
             Question content
           </h2>
           <div className="space-y-4">
+            <div>
+              <label
+                htmlFor="topicId"
+                className="block text-xs font-semibold text-slate-500 uppercase"
+              >
+                Topic
+              </label>
+              <select
+                id="topicId"
+                name="topicId"
+                value={topicId}
+                onChange={(event) => setTopicId(event.target.value)}
+                className="select mt-2"
+                required
+              >
+                {topics.map((topic) => (
+                  <option key={topic.id} value={topic.id}>
+                    {topic.name}
+                  </option>
+                ))}
+              </select>
+              <p className="hint mt-2">
+                Choose another topic in the current subject and chapter.
+              </p>
+            </div>
             <div>
               <label className="block text-xs font-semibold text-slate-500 uppercase">
                 Question — English

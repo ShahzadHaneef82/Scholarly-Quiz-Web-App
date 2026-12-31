@@ -390,6 +390,14 @@ export async function teacherUpdateQuestion(
     return { error: "You are not assigned to review this subject." };
   }
 
+  const selectedTopic = await db.topic.findFirst({
+    where: { id: data.topicId, chapterId: question.topic.chapterId },
+    select: { id: true },
+  });
+  if (!selectedTopic) {
+    return { error: "Choose a topic from the current subject and chapter." };
+  }
+
   if (!data.prompt && !data.promptUrdu) {
     return { error: "Enter the question in English, Urdu, or both." };
   }
@@ -462,6 +470,8 @@ export async function teacherUpdateQuestion(
   revalidatePath("/teacher/review");
   revalidatePath(`/teacher/review/${data.id}`);
   revalidatePath(`/teacher/review/${data.id}/edit`);
+  revalidatePath("/admin/questions");
+  revalidatePath(`/admin/questions/${data.id}/edit`);
   redirect(
     withMessage(`/teacher/review/${data.id}/edit`, "success", "Question saved."),
   );

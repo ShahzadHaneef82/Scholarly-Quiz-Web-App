@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import {
   ASSIGNMENT_MODES,
   includesNewStudents,
+  isAttemptSubmitted,
   isWholeClassAssignment,
 } from "@/lib/test-assignment";
 
@@ -328,6 +329,78 @@ export async function addStudentsToTest(testId: string, formData: FormData) {
     result.count > 0
       ? `${result.count} student${result.count === 1 ? "" : "s"} added to this test.`
       : "Those students are already assigned to this test.";
+  redirect(`/admin/tests/${testId}?success=${encodeURIComponent(message)}`);
+}
+
+export async function removeStudentFromTest(testId: string, formData: FormData) {
+  await requireAdmin();
+
+  const test = await db.test.findUnique({
+    where: { id: testId },
+    select: { assignmentMode: true },
+  });
+  if (!test) redirect("/admin/tests?error=Test+not+found.");
+
+  const studentId = String(formData.get("studentId") ?? "").trim();
+  if (!studentId) {
+    redirect(
+      `/admin/tests/${testId}?error=${encodeURIComponent("Choose a student to remove.")}`,
+    );
+  }
+
+  const outcome = await db.$transaction(async (tx) => {
+    const attempt = await tx.attempt.findUnique({
+      where: { testId_studentId: { testId, studentId } },
+      select: { id: true, status: true, submittedAt: true },
+    });
+
+    if (isAttemptSubmitted(attempt)) {
+      return { removed: false as const };
+    }
+
+    if (attempt) {
+      const deleted = await tx.attempt.deleteMany({
+        where: { id: attempt.id, status: "in_progress", submittedAt: null },
+      });
+      if (deleted.count === 0) {
+        return { removed: false as const };
+      }
+    }
+
+    await tx.testAssignment.deleteMany({ where: { testId, studentId } });
+
+    const switchedToSelected = isWholeClassAssignment(test.assignmentMode);
+    if (switchedToSelected) {
+      await tx.test.update({
+        where: { id: testId },
+        data: { assignmentMode: "students" },
+      });
+    }
+
+    return {
+      removed: true as const,
+      clearedAttempt: Boolean(attempt),
+      switchedToSelected,
+    };
+  });
+
+  if (!outcome.removed) {
+    redirect(
+      `/admin/tests/${testId}?error=${encodeURIComponent(
+        "This student has already submitted the test and cannot be removed.",
+      )}`,
+    );
+  }
+
+  revalidatePath("/admin/tests");
+  revalidatePath(`/admin/tests/${testId}`);
+  revalidatePath("/student");
+
+  const message = outcome.switchedToSelected
+    ? "Student removed from this test. It now uses selected students."
+    : outcome.clearedAttempt
+      ? "Student removed from this test. Their unsubmitted attempt was cleared."
+      : "Student removed from this test.";
   redirect(`/admin/tests/${testId}?success=${encodeURIComponent(message)}`);
 }
 

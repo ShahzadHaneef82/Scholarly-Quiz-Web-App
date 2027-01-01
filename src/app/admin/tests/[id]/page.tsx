@@ -10,6 +10,7 @@ import {
   Printer,
   Shuffle,
   Trash2,
+  UserMinus,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import {
   addStudentsToTest,
   deleteTest,
   publishTest,
+  removeStudentFromTest,
   setNewStudentsOption,
 } from "@/actions/tests";
 import { db } from "@/lib/db";
@@ -48,6 +50,7 @@ import { summarizeScope } from "@/lib/scope";
 import {
   assignmentModeHint,
   includesNewStudents,
+  isAttemptSubmitted,
   isWholeClassAssignment,
 } from "@/lib/test-assignment";
 
@@ -151,6 +154,9 @@ export default async function TestDetailPage({
   );
   const unassignedStudents = test.class.students.filter(
     (student) => !displayedStudentIds.has(student.id),
+  );
+  const attemptByStudentId = new Map(
+    test.attempts.map((attempt) => [attempt.studentId, attempt]),
   );
 
   return (
@@ -603,25 +609,79 @@ export default async function TestDetailPage({
                     : "No students assigned. Add students to the class, then publish."}
               </p>
             ) : (
-              <div className="mt-3 max-h-64 space-y-1.5 overflow-y-auto">
-                {displayedStudents.map((assignment) => (
-                  <div
-                    key={assignment.id}
-                    className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs"
-                  >
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">
-                      {assignment.student.name
-                        .split(" ")
-                        .map((part) => part[0])
-                        .slice(0, 2)
-                        .join("")}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate font-medium text-slate-700">
-                      {assignment.student.name}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <>
+                <div className="mt-3 max-h-64 space-y-1.5 overflow-y-auto">
+                  {displayedStudents.map((assignment) => {
+                    const attempt = attemptByStudentId.get(assignment.student.id);
+                    const submitted = isAttemptSubmitted(attempt);
+                    const removeMessage = `Remove ${assignment.student.name} from this test?${
+                      attempt
+                        ? " Their unsubmitted attempt and answers will be cleared."
+                        : ""
+                    }${
+                      wholeClass
+                        ? " This test will switch from whole-class assignment to selected students."
+                        : ""
+                    }`;
+                    return (
+                      <div
+                        key={assignment.id}
+                        className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs"
+                      >
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">
+                          {assignment.student.name
+                            .split(" ")
+                            .map((part) => part[0])
+                            .slice(0, 2)
+                            .join("")}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium text-slate-700">
+                            {assignment.student.name}
+                          </span>
+                          {attempt && !submitted ? (
+                            <span className="block text-[10px] font-medium text-sky-600">
+                              In progress — not submitted
+                            </span>
+                          ) : null}
+                        </span>
+                        {submitted ? (
+                          <span
+                            className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700"
+                            title="Submitted students cannot be removed"
+                          >
+                            Submitted
+                          </span>
+                        ) : (
+                          <form
+                            action={removeStudentFromTest.bind(null, test.id)}
+                            className="shrink-0"
+                          >
+                            <input
+                              type="hidden"
+                              name="studentId"
+                              value={assignment.student.id}
+                            />
+                            <ConfirmSubmit
+                              message={removeMessage}
+                              pendingText="Removing…"
+                              variant="ghost"
+                              small
+                              className="px-2 py-1 text-red-600 hover:bg-red-50 hover:text-red-700"
+                            >
+                              <UserMinus className="h-3.5 w-3.5" /> Remove
+                            </ConfirmSubmit>
+                          </form>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-[11px] leading-4 text-slate-400">
+                  Students can be removed until they submit the test. Removing a
+                  student with an in-progress attempt clears that attempt.
+                </p>
+              </>
             )}
           </div>
 

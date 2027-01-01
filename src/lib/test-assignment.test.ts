@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   assignmentModeHint,
   includesNewStudents,
+  isAttemptSubmitted,
   isWholeClassAssignment,
 } from "./test-assignment";
 
@@ -25,5 +26,25 @@ describe("test assignment modes", () => {
     );
     expect(assignmentModeHint("class")).toBe("Whole class at publish time");
     expect(assignmentModeHint("students")).toBe("Selected students");
+  });
+
+  it("treats only submitted or graded attempts as submitted", () => {
+    expect(isAttemptSubmitted(null)).toBe(false);
+    expect(isAttemptSubmitted(undefined)).toBe(false);
+    expect(isAttemptSubmitted({ status: "in_progress", submittedAt: null })).toBe(
+      false,
+    );
+    expect(isAttemptSubmitted({ status: "grading", submittedAt: null })).toBe(
+      true,
+    );
+    expect(isAttemptSubmitted({ status: "graded", submittedAt: null })).toBe(
+      true,
+    );
+    expect(
+      isAttemptSubmitted({
+        status: "in_progress",
+        submittedAt: new Date("2027-01-01T00:00:00Z"),
+      }),
+    ).toBe(true);
   });
 });

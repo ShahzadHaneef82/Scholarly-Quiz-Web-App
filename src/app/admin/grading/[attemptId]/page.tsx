@@ -106,7 +106,10 @@ export default async function GradeAttemptPage({
       row.question.type !== "mcq" && row.answer?.manualMarks == null,
   ).length;
 
-  const interactive = attempt.status === "grading";
+  const hasSubjective = rows.some((row) => row.question.type !== "mcq");
+  const canEditMarks =
+    (attempt.status === "grading" || attempt.status === "graded") &&
+    hasSubjective;
 
   return (
     <>
@@ -147,11 +150,20 @@ export default async function GradeAttemptPage({
         </div>
       ) : null}
 
-      {interactive && pending > 0 ? (
+      {attempt.status === "grading" && pending > 0 ? (
         <div className="mb-5">
           <Alert tone="amber">
             {pending} written answer{pending === 1 ? "" : "s"} still need marks. You can
             save partial grading and come back later.
+          </Alert>
+        </div>
+      ) : null}
+
+      {attempt.status === "graded" && canEditMarks ? (
+        <div className="mb-5">
+          <Alert tone="blue">
+            This attempt is already graded. You can update written answer marks and
+            feedback below; saving refreshes the final score and student result.
           </Alert>
         </div>
       ) : null}
@@ -340,7 +352,7 @@ export default async function GradeAttemptPage({
                         >
                           Marks / {formatMarks(marks)}
                         </label>
-                        {interactive ? (
+                        {canEditMarks ? (
                           <input
                             id={`marks_${answer.id}`}
                             name={`marks_${answer.id}`}
@@ -367,7 +379,7 @@ export default async function GradeAttemptPage({
                         >
                           Feedback (optional)
                         </label>
-                        {interactive ? (
+                        {canEditMarks ? (
                           <input
                             id={`feedback_${answer.id}`}
                             name={`feedback_${answer.id}`}
@@ -389,20 +401,27 @@ export default async function GradeAttemptPage({
           })}
         </div>
 
-        {interactive ? (
+        {canEditMarks ? (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
             <p className="flex items-center gap-2 text-sm text-slate-500">
               <MessageSquareText className="h-4 w-4 text-slate-400" />
-              {pending > 0
-                ? "Fill every written answer to finalize the attempt."
-                : "All written answers are marked. Saving will finalize the attempt."}
+              {attempt.status === "graded"
+                ? "Update marks or feedback for this graded attempt. Saving refreshes the final score and student result."
+                : pending > 0
+                  ? "Fill every written answer to finalize the attempt."
+                  : "All written answers are marked. Saving will finalize the attempt."}
             </p>
             <div className="flex gap-2">
               <Link href="/admin/grading" className="btn-secondary">
-                Cancel
+                {attempt.status === "graded" ? "Back to queue" : "Cancel"}
               </Link>
-              <SubmitButton pendingText="Saving grades…">
-                <CheckCircle2 className="h-4 w-4" /> Save grades
+              <SubmitButton
+                pendingText={
+                  attempt.status === "graded" ? "Updating marks…" : "Saving grades…"
+                }
+              >
+                <CheckCircle2 className="h-4 w-4" />{" "}
+                {attempt.status === "graded" ? "Update marks" : "Save grades"}
               </SubmitButton>
             </div>
           </div>

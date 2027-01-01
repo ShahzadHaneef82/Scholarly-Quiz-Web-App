@@ -21,6 +21,7 @@ const FILTER_FIELDS = [
   "difficulty",
   "priority",
   "syllabus",
+  "verified",
 ] as const;
 
 export function TeacherReviewFilters({
@@ -32,6 +33,7 @@ export function TeacherReviewFilters({
   difficulty,
   priority,
   syllabus,
+  verified,
 }: {
   subjects: Subject[];
   subjectId?: string | null;
@@ -41,6 +43,7 @@ export function TeacherReviewFilters({
   difficulty?: string | null;
   priority?: string | null;
   syllabus?: string | null;
+  verified?: string | null;
 }) {
   const router = useRouter();
   const [subjectId, setSubjectId] = useState(initialSubjectId ?? "");
@@ -64,6 +67,7 @@ export function TeacherReviewFilters({
     difficulty,
     priority,
     syllabus,
+    verified,
   ].filter(Boolean).length;
 
   const handleSubjectChange = (value: string) => {
@@ -243,6 +247,25 @@ export function TeacherReviewFilters({
             <option value="">All Full or ALP</option>
             <option value="full">Full (Full + ALP)</option>
             <option value="alp">ALP</option>
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="filter-verified"
+            className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+          >
+            Verified
+          </label>
+          <select
+            id="filter-verified"
+            name="verified"
+            defaultValue={verified ?? ""}
+            className="select w-full"
+          >
+            <option value="">All statuses</option>
+            <option value="verified">Verified only</option>
+            <option value="unverified">Unverified only</option>
           </select>
         </div>
       </div>

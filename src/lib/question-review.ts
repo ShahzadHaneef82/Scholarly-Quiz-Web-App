@@ -5,6 +5,15 @@ export type DuplicateCheckQuestion = {
   promptUrdu: string | null;
 };
 
+export function parseVerifiedFilter(
+  value: string | null | undefined,
+): boolean | undefined {
+  const key = (value ?? "").trim().toLowerCase();
+  if (key === "verified") return true;
+  if (key === "unverified") return false;
+  return undefined;
+}
+
 export function findDuplicateQuestionIds(
   questions: DuplicateCheckQuestion[],
 ): Set<string> {

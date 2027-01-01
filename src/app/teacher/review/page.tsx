@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
 import { QuestionReviewCard } from "@/components/question-review-card";
-import { findDuplicateQuestionIds } from "@/lib/question-review";
+import { findDuplicateQuestionIds, parseVerifiedFilter } from "@/lib/question-review";
 import { syllabusFilterValues } from "@/lib/question-syllabus";
 import { TeacherReviewFilters } from "./filters";
 
@@ -20,6 +20,7 @@ type Search = {
   difficulty?: string;
   priority?: string;
   syllabus?: string;
+  verified?: string;
   q?: string;
   success?: string;
   error?: string;
@@ -58,6 +59,13 @@ export default async function TeacherReviewPage({
 
   const subjectIdsForQuery = subjectFilter ? [subjectFilter] : [...mySubjectIds];
   const syllabusValues = syllabusFilterValues(params.syllabus);
+  const verifiedFilter = parseVerifiedFilter(params.verified);
+  const verifiedValue =
+    verifiedFilter === true
+      ? "verified"
+      : verifiedFilter === false
+        ? "unverified"
+        : undefined;
 
   const questions = await db.question.findMany({
     where: {
@@ -72,6 +80,7 @@ export default async function TeacherReviewPage({
       ...(params.difficulty ? { difficulty: params.difficulty } : {}),
       ...(params.priority ? { priority: params.priority } : {}),
       ...(syllabusValues ? { syllabus: { in: syllabusValues } } : {}),
+      ...(verifiedFilter !== undefined ? { verified: verifiedFilter } : {}),
       ...(params.q
         ? {
             OR: [
@@ -130,6 +139,7 @@ export default async function TeacherReviewPage({
           params.difficulty,
           params.priority,
           params.syllabus,
+          verifiedValue,
         ].join("|")}
         subjects={accessibleSubjects}
         subjectId={params.subjectId ?? undefined}
@@ -139,6 +149,7 @@ export default async function TeacherReviewPage({
         difficulty={params.difficulty ?? undefined}
         priority={params.priority ?? undefined}
         syllabus={params.syllabus ?? undefined}
+        verified={verifiedValue}
       />
 
       <div className="mb-5 card p-4">

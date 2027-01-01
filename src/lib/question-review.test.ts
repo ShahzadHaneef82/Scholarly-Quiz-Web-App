@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findDuplicateQuestionIds } from "./question-review";
+import { findDuplicateQuestionIds, parseVerifiedFilter } from "./question-review";
 
 describe("findDuplicateQuestionIds", () => {
   it("flags duplicate prompts within the same topic", () => {
@@ -20,5 +20,19 @@ describe("findDuplicateQuestionIds", () => {
     ]);
 
     expect([...ids].sort()).toEqual(["q1", "q2"]);
+  });
+});
+
+describe("parseVerifiedFilter", () => {
+  it("returns true for verified and false for unverified", () => {
+    expect(parseVerifiedFilter("verified")).toBe(true);
+    expect(parseVerifiedFilter("unverified")).toBe(false);
+    expect(parseVerifiedFilter(" Verified ")).toBe(true);
+  });
+
+  it("returns undefined for empty or unknown values", () => {
+    expect(parseVerifiedFilter("")).toBeUndefined();
+    expect(parseVerifiedFilter(undefined)).toBeUndefined();
+    expect(parseVerifiedFilter("pending")).toBeUndefined();
   });
 });

@@ -7,8 +7,10 @@ import {
   Clock3,
   FileText,
   Pencil,
+  Trash2,
   UserRound,
 } from "lucide-react";
+import { deleteSubmittedAttempt } from "@/actions/grading";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import {
@@ -22,6 +24,7 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { SubjectChapterPerformance } from "@/components/subject-chapter-performance";
+import { ConfirmSubmit } from "@/components/submit-button";
 import {
   formatDate,
   formatDateTime,
@@ -43,11 +46,14 @@ function ProgressStatus({ state }: { state: string }) {
 
 export default async function StudentProgressPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ success?: string; error?: string }>;
 }) {
   await requireAdmin();
   const { id } = await params;
+  const query = await searchParams;
 
   const [student, assignments, attempts, performance] = await Promise.all([
     db.user.findUnique({
@@ -170,6 +176,17 @@ export default async function StudentProgressPage({
           </>
         }
       />
+
+      {query.success ? (
+        <div className="mb-5">
+          <Alert tone="green">{query.success}</Alert>
+        </div>
+      ) : null}
+      {query.error ? (
+        <div className="mb-5">
+          <Alert tone="red">{query.error}</Alert>
+        </div>
+      ) : null}
 
       {!student.active ? (
         <div className="mb-5">
@@ -344,28 +361,55 @@ export default async function StudentProgressPage({
                       )}
                     </td>
                     <td className="text-right">
-                      {attempt?.status === "grading" ? (
-                        <Link
-                          href={`/admin/grading/${attempt.id}`}
-                          className="btn-primary btn-sm"
-                        >
-                          Grade
-                        </Link>
-                      ) : attempt ? (
-                        <Link
-                          href={`/admin/grading/${attempt.id}`}
-                          className="btn-secondary btn-sm"
-                        >
-                          {attempt.status === "graded" ? "Review" : "View"}
-                        </Link>
-                      ) : (
-                        <Link
-                          href={`/admin/tests/${test.id}`}
-                          className="btn-ghost btn-sm"
-                        >
-                          View test
-                        </Link>
-                      )}
+                      <div className="flex items-center justify-end gap-2">
+                        {attempt?.status === "grading" ? (
+                          <Link
+                            href={`/admin/grading/${attempt.id}`}
+                            className="btn-primary btn-sm"
+                          >
+                            Grade
+                          </Link>
+                        ) : attempt ? (
+                          <Link
+                            href={`/admin/grading/${attempt.id}`}
+                            className="btn-secondary btn-sm"
+                          >
+                            {attempt.status === "graded" ? "Review" : "View"}
+                          </Link>
+                        ) : (
+                          <Link
+                            href={`/admin/tests/${test.id}`}
+                            className="btn-ghost btn-sm"
+                          >
+                            View test
+                          </Link>
+                        )}
+                        {attempt &&
+                        (attempt.status === "grading" ||
+                          attempt.status === "graded") ? (
+                          <form
+                            action={deleteSubmittedAttempt.bind(null, attempt.id)}
+                          >
+                            <input
+                              type="hidden"
+                              name="returnTo"
+                              value={`/admin/students/${student.id}`}
+                            />
+                            <ConfirmSubmit
+                              message={`Delete ${student.name}'s submitted test "${test.title}"? Their answers and result will be permanently removed${
+                                attempt.statsApplied
+                                  ? " and question statistics will be updated"
+                                  : ""
+                              }. This cannot be undone.`}
+                              pendingText="Deleting…"
+                              variant="ghost"
+                              className="px-2 py-1 text-red-600 hover:bg-red-50 hover:text-red-700"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Delete
+                            </ConfirmSubmit>
+                          </form>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -428,12 +472,38 @@ export default async function StudentProgressPage({
                       )}
                     </td>
                     <td className="text-right">
-                      <Link
-                        href={`/admin/grading/${attempt.id}`}
-                        className="btn-secondary btn-sm"
-                      >
-                        {attempt.status === "grading" ? "Grade" : "View"}
-                      </Link>
+                      <div className="flex items-center justify-end gap-2">
+                        <Link
+                          href={`/admin/grading/${attempt.id}`}
+                          className="btn-secondary btn-sm"
+                        >
+                          {attempt.status === "grading" ? "Grade" : "View"}
+                        </Link>
+                        {attempt.status === "grading" ||
+                        attempt.status === "graded" ? (
+                          <form
+                            action={deleteSubmittedAttempt.bind(null, attempt.id)}
+                          >
+                            <input
+                              type="hidden"
+                              name="returnTo"
+                              value={`/admin/students/${student.id}`}
+                            />
+                            <ConfirmSubmit
+                              message={`Delete ${student.name}'s submitted test "${attempt.test.title}"? Their answers and result will be permanently removed${
+                                attempt.statsApplied
+                                  ? " and question statistics will be updated"
+                                  : ""
+                              }. This cannot be undone.`}
+                              pendingText="Deleting…"
+                              variant="ghost"
+                              className="px-2 py-1 text-red-600 hover:bg-red-50 hover:text-red-700"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Delete
+                            </ConfirmSubmit>
+                          </form>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 ))}

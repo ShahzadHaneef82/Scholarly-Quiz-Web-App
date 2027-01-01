@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseManualMarks, signalDeltaForRegrade } from "./grading";
+import {
+  parseManualMarks,
+  signalDeltaForRegrade,
+  statsAfterAttemptRemoval,
+} from "./grading";
 
 describe("parseManualMarks", () => {
   it("returns null for a blank mark field", () => {
@@ -65,5 +69,82 @@ describe("signalDeltaForRegrade", () => {
         marks: 5,
       }),
     ).toBe(0);
+  });
+});
+
+describe("statsAfterAttemptRemoval", () => {
+  it("removes one attempt's count, signal, and correct count", () => {
+    expect(
+      statsAfterAttemptRemoval({
+        attemptCount: 2,
+        signalSum: 1.5,
+        correctCount: 1,
+        difficulty: "moderate",
+        locked: false,
+        signal: 1,
+        wasCorrect: true,
+      }),
+    ).toEqual({
+      attemptCount: 1,
+      signalSum: 0.5,
+      correctCount: 0,
+      pValue: expect.closeTo(0.5416666666666666),
+      nextDifficulty: "moderate",
+      shouldChange: false,
+    });
+  });
+
+  it("clears the p-value when the final attempt is removed", () => {
+    expect(
+      statsAfterAttemptRemoval({
+        attemptCount: 1,
+        signalSum: 0.5,
+        correctCount: 0,
+        difficulty: "difficult",
+        locked: false,
+        signal: 0.5,
+        wasCorrect: false,
+      }),
+    ).toEqual({
+      attemptCount: 0,
+      signalSum: 0,
+      correctCount: 0,
+      pValue: null,
+      nextDifficulty: "difficult",
+      shouldChange: false,
+    });
+  });
+
+  it("does not auto-change difficulty when the question is locked", () => {
+    const result = statsAfterAttemptRemoval({
+      attemptCount: 6,
+      signalSum: 6,
+      correctCount: 6,
+      difficulty: "moderate",
+      locked: true,
+      signal: 0,
+      wasCorrect: false,
+    });
+
+    expect(result.attemptCount).toBe(5);
+    expect(result.shouldChange).toBe(false);
+    expect(result.nextDifficulty).toBe("moderate");
+  });
+
+  it("re-evaluates difficulty after removing an attempt", () => {
+    const result = statsAfterAttemptRemoval({
+      attemptCount: 6,
+      signalSum: 6,
+      correctCount: 6,
+      difficulty: "moderate",
+      locked: false,
+      signal: 0,
+      wasCorrect: false,
+    });
+
+    expect(result.attemptCount).toBe(5);
+    expect(result.signalSum).toBe(6);
+    expect(result.shouldChange).toBe(true);
+    expect(result.nextDifficulty).toBe("easy");
   });
 });

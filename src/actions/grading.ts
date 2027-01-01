@@ -9,8 +9,14 @@ import {
   decideDifficulty,
   normalizeDifficulty,
   normalizeQuestionType,
+  signalForAnswer,
 } from "@/lib/difficulty";
-import { parseManualMarks, signalDeltaForRegrade } from "@/lib/grading";
+import {
+  parseManualMarks,
+  signalDeltaForRegrade,
+  statsAfterAttemptRemoval,
+} from "@/lib/grading";
+import { isAttemptSubmitted } from "@/lib/test-assignment";
 
 function withMessage(path: string, key: "error" | "success", message: string) {
   const [base, query = ""] = path.split("?");
@@ -35,6 +41,174 @@ function revalidateGradingViews({
   revalidatePath("/student");
   revalidatePath("/student/results");
   revalidatePath(`/student/results/${attemptId}`);
+}
+
+function safeReturnPath(value: FormDataEntryValue | null, fallback: string) {
+  const path = typeof value === "string" ? value.trim() : "";
+  if (
+    path === "/admin/grading" ||
+    /^\/admin\/tests\/[A-Za-z0-9_-]+$/.test(path) ||
+    /^\/admin\/students\/[A-Za-z0-9_-]+$/.test(path)
+  ) {
+    return path;
+  }
+  return fallback;
+}
+
+export async function deleteSubmittedAttempt(
+  attemptId: string,
+  formData: FormData,
+) {
+  await requireAdmin();
+
+  const attempt = await db.attempt.findUnique({
+    where: { id: attemptId },
+    select: { id: true, testId: true, studentId: true },
+  });
+  if (!attempt) {
+    redirect(
+      withMessage(
+        safeReturnPath(formData.get("returnTo"), "/admin/tests"),
+        "error",
+        "Attempt not found.",
+      ),
+    );
+  }
+
+  const returnTo = safeReturnPath(
+    formData.get("returnTo"),
+    `/admin/tests/${attempt.testId}`,
+  );
+
+  const outcome = await db.$transaction(
+    async (tx) => {
+      const current = await tx.attempt.findUnique({
+        where: { id: attempt.id },
+        include: {
+          test: {
+            include: {
+              questions: { include: { question: true } },
+            },
+          },
+          answers: { include: { question: true } },
+        },
+      });
+
+      if (!current) {
+        return { deleted: false as const, reason: "not_found" as const };
+      }
+      if (!isAttemptSubmitted(current)) {
+        return { deleted: false as const, reason: "not_submitted" as const };
+      }
+
+      let statsAdjusted = false;
+
+      if (current.statsApplied) {
+        const marksById = new Map(
+          current.test.questions.map((item) => [
+            item.questionId,
+            item.marks ?? item.question.marks,
+          ]),
+        );
+
+        for (const answer of current.answers) {
+          const questionType = normalizeQuestionType(answer.question.type);
+          const marks =
+            marksById.get(answer.questionId) ?? answer.question.marks;
+          const signal = signalForAnswer({
+            type: questionType,
+            isCorrect: answer.isCorrect,
+            manualMarks: answer.manualMarks,
+            marks,
+          });
+          const wasCorrect =
+            questionType === "mcq" && answer.isCorrect === true;
+
+          const question = await tx.question.findUniqueOrThrow({
+            where: { id: answer.questionId },
+          });
+          const currentDifficulty = normalizeDifficulty(question.difficulty);
+          const stats = statsAfterAttemptRemoval({
+            attemptCount: question.attemptCount,
+            signalSum: question.signalSum,
+            correctCount: question.correctCount,
+            difficulty: currentDifficulty,
+            locked: question.difficultyLocked,
+            signal,
+            wasCorrect,
+          });
+
+          await tx.question.update({
+            where: { id: question.id },
+            data: {
+              attemptCount: stats.attemptCount,
+              signalSum: stats.signalSum,
+              correctCount: stats.correctCount,
+              pValue: stats.pValue,
+              ...(stats.shouldChange
+                ? {
+                    difficulty: stats.nextDifficulty,
+                    difficultySource: "auto",
+                  }
+                : {}),
+            },
+          });
+
+          if (stats.shouldChange) {
+            await tx.questionDifficultyHistory.create({
+              data: {
+                questionId: question.id,
+                oldDifficulty: currentDifficulty,
+                newDifficulty: stats.nextDifficulty,
+                source: "auto",
+                pValue: stats.pValue,
+                attemptCount: stats.attemptCount,
+              },
+            });
+          }
+
+          statsAdjusted = true;
+        }
+      }
+
+      await tx.attempt.delete({ where: { id: current.id } });
+      return { deleted: true as const, statsAdjusted };
+    },
+    { timeout: 30_000 },
+  );
+
+  if (!outcome.deleted) {
+    redirect(
+      withMessage(
+        returnTo,
+        "error",
+        outcome.reason === "not_submitted"
+          ? "Only submitted tests can be deleted. Remove the student from the test to clear an unsubmitted attempt."
+          : "Attempt not found.",
+      ),
+    );
+  }
+
+  revalidateGradingViews({
+    attemptId,
+    testId: attempt.testId,
+    studentId: attempt.studentId,
+  });
+  revalidatePath("/admin");
+  revalidatePath("/admin/tests");
+  revalidatePath("/admin/students");
+  revalidatePath("/admin/questions");
+  revalidatePath("/admin/results");
+
+  redirect(
+    withMessage(
+      returnTo,
+      "success",
+      outcome.statsAdjusted
+        ? "Submitted test deleted. Question statistics were updated."
+        : "Submitted test deleted.",
+    ),
+  );
 }
 
 export async function saveGrades(formData: FormData) {

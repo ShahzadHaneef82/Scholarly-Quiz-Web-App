@@ -7,9 +7,10 @@ import {
   Circle,
   Clock3,
   MessageSquareText,
+  Trash2,
   XCircle,
 } from "lucide-react";
-import { saveGrades } from "@/actions/grading";
+import { deleteSubmittedAttempt, saveGrades } from "@/actions/grading";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { BilingualText } from "@/components/bilingual-text";
@@ -25,7 +26,7 @@ import {
   SyllabusBadge,
   TypeBadge,
 } from "@/components/ui";
-import { SubmitButton } from "@/components/submit-button";
+import { ConfirmSubmit, SubmitButton } from "@/components/submit-button";
 import {
   formatDateTime,
   formatMarks,
@@ -130,6 +131,23 @@ export default async function GradeAttemptPage({
             <Link href={`/admin/tests/${attempt.testId}`} className="btn-secondary">
               View test
             </Link>
+            {attempt.status === "grading" || attempt.status === "graded" ? (
+              <form action={deleteSubmittedAttempt.bind(null, attempt.id)}>
+                <input type="hidden" name="returnTo" value="/admin/grading" />
+                <ConfirmSubmit
+                  message={`Delete ${attempt.student.name}'s submitted test? Their answers and result will be permanently removed${
+                    attempt.statsApplied
+                      ? " and question statistics will be updated"
+                      : ""
+                  }. This cannot be undone.`}
+                  pendingText="Deleting…"
+                  variant="danger"
+                  small={false}
+                >
+                  <Trash2 className="h-4 w-4" /> Delete attempt
+                </ConfirmSubmit>
+              </form>
+            ) : null}
           </>
         }
       />

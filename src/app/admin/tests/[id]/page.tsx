@@ -14,6 +14,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { deleteSubmittedAttempt } from "@/actions/grading";
 import {
   addNewClassStudents,
   addStudentsToTest,
@@ -410,23 +411,48 @@ export default async function TestDetailPage({
                           {formatDateTime(attempt.submittedAt)}
                         </td>
                         <td className="text-right">
-                          {attempt.status === "grading" ? (
-                            <Link
-                              href={`/admin/grading/${attempt.id}`}
-                              className="btn-primary btn-sm"
-                            >
-                              Grade
-                            </Link>
-                          ) : attempt.status === "graded" ? (
-                            <Link
-                              href={`/admin/grading/${attempt.id}`}
-                              className="btn-secondary btn-sm"
-                            >
-                              Review
-                            </Link>
-                          ) : (
-                            <span className="text-xs text-slate-400">In progress</span>
-                          )}
+                          <div className="flex items-center justify-end gap-2">
+                            {attempt.status === "grading" ? (
+                              <Link
+                                href={`/admin/grading/${attempt.id}`}
+                                className="btn-primary btn-sm"
+                              >
+                                Grade
+                              </Link>
+                            ) : attempt.status === "graded" ? (
+                              <Link
+                                href={`/admin/grading/${attempt.id}`}
+                                className="btn-secondary btn-sm"
+                              >
+                                Review
+                              </Link>
+                            ) : (
+                              <span className="text-xs text-slate-400">In progress</span>
+                            )}
+                            {isAttemptSubmitted(attempt) ? (
+                              <form
+                                action={deleteSubmittedAttempt.bind(null, attempt.id)}
+                              >
+                                <input
+                                  type="hidden"
+                                  name="returnTo"
+                                  value={`/admin/tests/${test.id}`}
+                                />
+                                <ConfirmSubmit
+                                  message={`Delete ${attempt.student.name}'s submitted test? Their answers and result will be permanently removed${
+                                    attempt.statsApplied
+                                      ? " and question statistics will be updated"
+                                      : ""
+                                  }. This cannot be undone.`}
+                                  pendingText="Deleting…"
+                                  variant="ghost"
+                                  className="px-2 py-1 text-red-600 hover:bg-red-50 hover:text-red-700"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" /> Delete
+                                </ConfirmSubmit>
+                              </form>
+                            ) : null}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -679,7 +705,8 @@ export default async function TestDetailPage({
                 </div>
                 <p className="mt-2 text-[11px] leading-4 text-slate-400">
                   Students can be removed until they submit the test. Removing a
-                  student with an in-progress attempt clears that attempt.
+                  student with an in-progress attempt clears that attempt. Submitted
+                  attempts can be deleted from Student results.
                 </p>
               </>
             )}

@@ -1,4 +1,9 @@
-import { signalForAnswer, type QuestionType } from "@/lib/difficulty";
+import {
+  decideDifficulty,
+  signalForAnswer,
+  type Difficulty,
+  type QuestionType,
+} from "@/lib/difficulty";
 
 export function parseManualMarks(
   raw: unknown,
@@ -47,4 +52,55 @@ export function signalDeltaForRegrade({
       marks,
     })
   );
+}
+
+export function statsAfterAttemptRemoval({
+  attemptCount,
+  signalSum,
+  correctCount,
+  difficulty,
+  locked,
+  signal,
+  wasCorrect,
+}: {
+  attemptCount: number;
+  signalSum: number;
+  correctCount: number;
+  difficulty: Difficulty;
+  locked: boolean;
+  signal: number;
+  wasCorrect: boolean;
+}) {
+  const nextAttemptCount = Math.max(0, attemptCount - 1);
+  const nextSignalSum = Math.max(0, signalSum - signal);
+  const nextCorrectCount = wasCorrect
+    ? Math.max(0, correctCount - 1)
+    : correctCount;
+
+  if (nextAttemptCount === 0) {
+    return {
+      attemptCount: 0,
+      signalSum: 0,
+      correctCount: 0,
+      pValue: null,
+      nextDifficulty: difficulty,
+      shouldChange: false,
+    };
+  }
+
+  const decision = decideDifficulty({
+    currentDifficulty: difficulty,
+    locked,
+    attemptCount: nextAttemptCount,
+    signalSum: nextSignalSum,
+  });
+
+  return {
+    attemptCount: nextAttemptCount,
+    signalSum: nextSignalSum,
+    correctCount: nextCorrectCount,
+    pValue: decision.pValue,
+    nextDifficulty: decision.nextDifficulty,
+    shouldChange: decision.shouldChange,
+  };
 }
